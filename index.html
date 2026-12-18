@@ -171,6 +171,7 @@
   .tv-reveal .rv-label { display: block; font-size: 2.6vmin; color: var(--muted); font-weight: 500; margin-bottom: 1vmin; }
   .tv-hint { text-align: center; color: var(--muted); font-size: 2.4vmin; }
   .tv-banner { text-align: center; color: var(--gold); font-size: 3vmin; font-weight: 700; }
+  .tv-player-text { text-align: center; color: var(--muted); font-size: 2.6vmin; font-style: italic; max-height: 14vh; overflow-y: auto; padding: 0 4vmin; line-height: 1.4; }
   .tv-turn { text-align: center; font-size: 4vmin; font-weight: 800; }
   .tv-turn span { color: var(--gold); }
 
@@ -379,6 +380,13 @@
           <div class="img-caption">🖼 Так ИИ нарисовал описание игрока — сравните с оригиналом на ТВ</div>
         </div>
       </div>
+      <div class="host-score hidden" id="hostScoreBox">
+        <div class="tag-label">Своя оценка ведущего — пока судья думает или вместо него:</div>
+        <div style="display:flex; gap:8px; margin-top:6px;">
+          <input id="hostScoreInput" type="number" min="0" max="100" placeholder="0–100" inputmode="numeric" style="flex:1; min-width:0;">
+          <button class="btn" id="hostScoreBtn" style="flex:0 0 auto;">Принять</button>
+        </div>
+      </div>
       <button class="btn big secondary" id="nextTurnBtn" style="margin-top:10px;">Следующий игрок →</button>
     </div>
   </div>
@@ -454,6 +462,7 @@
     </div>
   </div>
   <div class="tv-banner hidden" id="tvScore"></div>
+  <div class="tv-player-text hidden" id="tvPlayerText"></div>
   <div class="tv-forbidden" id="tvForbidden"></div>
   <div class="tv-hint" id="tvBusStatus"></div>
   <div class="tv-hint"><span id="tvPairCode"></span> · Игроки отвечают голосом на телефоне ведущего (▶ Играть → «📱 Этот экран — телефон»)</div>
@@ -740,7 +749,7 @@ async function judgeRequest(round, guess, statusEl) {
     } catch (e) {
       if (e.waitSec && e.waitSec > 0) {
         for (let left = e.waitSec; left > 0; left -= 5) {
-          setStatus("Бесплатный судья занят — подождите " + left + " сек…");
+          setStatus("Судья занят — подождите " + left + " сек… (повторяется — проверьте API-ключ в ⚙️ на этом устройстве)");
           await new Promise(r2 => setTimeout(r2, Math.min(5000, left * 1000)));
           if (signal.aborted) break;
         }
@@ -806,6 +815,15 @@ async function visionJudge(round, playerUrl) {
   }
 }
 
+async function judgeAttemptScore(round, guess, playerUrl, statusEl) {
+  const setStatus = t => { if (statusEl) statusEl.querySelector("div:last-child").textContent = t; };
+  let data = null;
+  if (playerUrl) data = await visionJudge(round, playerUrl);
+  if (!data) data = await judgeRequest(round, guess, statusEl);
+  if (!data || typeof data.score !== "number") data = offlineJudge(round, guess);
+  return data;
+}
+
 async function judgeAttempt(round, guess, statusEl) {
   const setStatus = t => { if (statusEl) statusEl.querySelector("div:last-child").textContent = t; };
   setStatus("ИИ рисует картинку по описанию игрока… (5–20 сек)");
@@ -831,7 +849,7 @@ function getJudgeKey() {
   return localStorage.getItem(JUDGE_KEY_STORAGE) || "";
 }
 function editJudgeKey() {
-  const k = prompt("Бесплатный API-ключ Pollinations (получить: enter.pollinations.ai).\nКлюч хранится только в этом браузере и никуда не отправляется, кроме API судьи.\nОставьте пустым, чтобы играть без ключа (медленнее):", getJudgeKey());
+  const k = prompt("Бесплатный API-ключ Pollinations (получить: enter.pollinations.ai).\nКлюч хранится только в ЭТОМ браузере и никуда не отправляется, кроме API судьи.\nСтатус: " + (getJudgeKey() ? "ключ сохранён ✓" : "ключа НЕТ — судья будет упираться в бесплатный лимит") + "\nОставьте пустым, чтобы играть без ключа (медленнее):", getJudgeKey());
   if (k === null) return;
   localStorage.setItem(JUDGE_KEY_STORAGE, k.trim());
 }
@@ -1053,6 +1071,18 @@ function renderLeaderboard() {
   });
 }
 
+let partyJudgeToken = 0;
+let partyHostScoreSet = false;
+
+function savePartyScore(player, round, score) {
+  const key = roundKey(round);
+  if (!partyScores[key]) partyScores[key] = {};
+  const prev = partyScores[key][player];
+  partyScores[key][player] = prev == null ? score : Math.max(prev, score);
+  saveJson(PARTY_KEY, partyScores);
+  renderLeaderboard();
+}
+
 async function partyJudge() {
   if (!players.length) { alert("Сначала добавьте игроков"); return; }
   const player = players[turnIdx];
@@ -1064,38 +1094,47 @@ async function partyJudge() {
     return;
   }
   const r = currentRound;
+  const token = ++partyJudgeToken;
+  partyHostScoreSet = false;
   $("partyJudgeBtn").disabled = true;
   $("partyStatus").classList.remove("hidden");
   $("partyStatus").querySelector("div:last-child").textContent = "Игрок " + player + ", рисуем по описанию…";
 
-  const res = await judgeAttempt(currentRound, guess, $("partyStatus"));
-  const data = res.data;
+  const playerUrl = imageUrl(guess, Math.floor(Math.random() * 999999));
+  const okUrl = await loadImg(playerUrl, 120000);
 
   $("partyStatus").classList.add("hidden");
   $("partyJudgeBtn").disabled = false;
-
-  const score = Math.max(0, Math.min(100, Math.round(data.score)));
-  const key = roundKey(r);
-  if (!partyScores[key]) partyScores[key] = {};
-  const prev = partyScores[key][player];
-  partyScores[key][player] = prev == null ? score : Math.max(prev, score);
-  saveJson(PARTY_KEY, partyScores);
+  if (token !== partyJudgeToken) return;
 
   showPartyStep("result");
-  animateScore($("pScoreNum"), score);
-  $("pAttemptInfo").innerHTML = (data.offline ? "офлайн-оценка · " : "") + "из 100 · " + escapeHtml(player) + (prev != null ? " · лучший: " + partyScores[key][player] : " · первая попытка");
-  $("pJudgeComment").textContent = data.comment || "";
-  fillTags("pMatchedRow", data.matched, "hit");
-  fillTags("pMissedRow", data.missed, "miss");
-  if (res.playerUrl) {
+  $("pScoreNum").textContent = "…";
+  $("pAttemptInfo").textContent = "судья готовит оценку — можно поставить свою ниже";
+  $("pJudgeComment").textContent = "";
+  $("pMatchedRow").innerHTML = "";
+  $("pMissedRow").innerHTML = "";
+  if (okUrl) {
     $("pPlayerImgWrap").classList.remove("hidden");
-    $("pPlayerImg").src = res.playerUrl;
+    $("pPlayerImg").src = okUrl;
   } else {
     $("pPlayerImgWrap").classList.add("hidden");
   }
-  if (gameStarted) sendTv({ type: "playerImage", original: r.url, player: res.playerUrl, score: score, name: player });
-  renderLeaderboard();
+  $("hostScoreBox").classList.remove("hidden");
+  $("hostScoreInput").value = "";
   $("nextTurnBtn").textContent = turnIdx === players.length - 1 ? "Следующий раунд →" : "Следующий игрок →";
+  if (gameStarted) sendTv({ type: "playerImage", original: r.url, player: okUrl, score: null, name: player, text: guess });
+
+  const data = await judgeAttemptScore(r, guess, okUrl, null);
+  if (token !== partyJudgeToken || partyHostScoreSet) return;
+  if (!data || typeof data.score !== "number") return;
+  const score = Math.max(0, Math.min(100, Math.round(data.score)));
+  savePartyScore(player, r, score);
+  animateScore($("pScoreNum"), score);
+  $("pAttemptInfo").innerHTML = (data.offline ? "офлайн-оценка · " : "") + "из 100 · " + escapeHtml(player) + " · свою оценку можно поставить ниже";
+  $("pJudgeComment").textContent = data.comment || "";
+  fillTags("pMatchedRow", data.matched, "hit");
+  fillTags("pMissedRow", data.missed, "miss");
+  if (gameStarted) sendTv({ type: "playerImage", original: r.url, player: okUrl, score: score, name: player, text: guess });
 }
 
 function changeRound(setter) {
@@ -1106,6 +1145,7 @@ function changeRound(setter) {
 
 function nextTurn() {
   if (!players.length) return;
+  partyJudgeToken++;
   if (turnIdx === players.length - 1) {
     turnIdx = 0;
     changeRound(() => setRound(currentRound.bonus || currentRound.free ? 0 : (currentRound.index + 1) % ROUND_COUNT, false));
@@ -1221,12 +1261,18 @@ let tvCode = Math.floor(1000 + Math.random() * 9000);
 let phoneVia = null;
 let connectedCode = null;
 
-function showTvCompare(originalUrl, playerUrl, score, name) {
+function showTvCompare(originalUrl, playerUrl, score, name, text) {
   $("tvOriginalImg").src = originalUrl;
   $("tvPlayerImg").src = playerUrl;
   $("tvCompareLabel").textContent = name ? name : "Версия игрока";
   $("tvScore").textContent = "Похожесть: " + (score != null ? Math.round(score) : "?") + "/100";
   $("tvScore").classList.remove("hidden");
+  if (text) {
+    $("tvPlayerText").textContent = "«" + text + "»";
+    $("tvPlayerText").classList.remove("hidden");
+  } else {
+    $("tvPlayerText").classList.add("hidden");
+  }
   $("tvTurnInfo").classList.add("hidden");
   $("tvCompare").classList.remove("hidden");
   $("tvStageSingle").classList.add("hidden");
@@ -1234,6 +1280,7 @@ function showTvCompare(originalUrl, playerUrl, score, name) {
 function exitTvCompare() {
   $("tvCompare").classList.add("hidden");
   $("tvScore").classList.add("hidden");
+  $("tvPlayerText").classList.add("hidden");
   $("tvStageSingle").classList.remove("hidden");
 }
 function handleTvData(d) {
@@ -1266,7 +1313,7 @@ function handleTvData(d) {
     $("tvHeroStage").classList.add("hidden");
     exitTvCompare();
   } else if (d.type === "playerImage" && d.player) {
-    showTvCompare(d.original, d.player, d.score, d.name);
+    showTvCompare(d.original, d.player, d.score, d.name, d.text);
   }
 }
 function initTvPeer() {
@@ -1474,6 +1521,18 @@ $("tvConnectBtn").onclick = connectTv;
 $("tvCodeInput").addEventListener("keydown", e => { if (e.key === "Enter") connectTv(); });
 $("micBtn").onclick = toggleMic;
 $("partyJudgeBtn").onclick = partyJudge;
+$("hostScoreBtn").onclick = () => {
+  const player = players[turnIdx];
+  const raw = Number($("hostScoreInput").value);
+  if (!player || $("hostScoreInput").value === "" || isNaN(raw)) { $("hostScoreInput").focus(); return; }
+  const v = Math.max(0, Math.min(100, Math.round(raw)));
+  partyHostScoreSet = true;
+  savePartyScore(player, currentRound, v);
+  animateScore($("pScoreNum"), v);
+  $("pAttemptInfo").innerHTML = "оценка ведущего · из 100 · " + escapeHtml(player);
+  $("hostScoreBox").classList.add("hidden");
+  if (gameStarted) sendTv({ type: "playerImage", original: currentRound.url, player: $("pPlayerImg").src, score: v, name: player, text: $("partyTranscript").value.trim() });
+};
 $("nextTurnBtn").onclick = nextTurn;
 $("clearPartyBtn").onclick = () => {
   if (confirm("Сбросить все результаты партии?")) {
