@@ -909,9 +909,11 @@ function ensureRoundImage(r, onTick) {
       if (!r.free) {
         src = await loadImg(r.url, 60000);
       } else {
-        src = await workerGenerate(r.prompt, r.seed);
-        if (!src) src = await hordeGenerate(r.prompt, r.seed, onTick);
-        if (!src) src = await loadImg(imageUrl(r.prompt, r.seed), 120000);
+        const en = await translateGuess(r.prompt).catch(() => null);
+        const genPrompt = (en && en.trim()) || r.prompt;
+        src = await workerGenerate(genPrompt, r.seed);
+        if (!src) src = await hordeGenerate(genPrompt, r.seed, onTick);
+        if (!src) src = await loadImg(imageUrl(genPrompt, r.seed), 120000);
       }
       if (src) { r.imgSrc = src; return src; }
       r.imgPromise = null;
