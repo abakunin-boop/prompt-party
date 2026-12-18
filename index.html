@@ -557,7 +557,8 @@ function makeFreeRound(text) {
 }
 
 function applyRound(r) {
-  r.url = imageUrl(r.prompt, r.seed);
+  r.url = r.free ? imageUrl(r.prompt, r.seed)
+    : (r.bonus ? "assets/bonus-" + r.poolIndex + ".jpg" : "assets/round-" + r.index + ".jpg");
   currentRound = r;
   renderRoundBar();
   renderRound();
@@ -602,6 +603,8 @@ function renderRound() {
   $("guessInput").value = "";
   $("judgeBtn").disabled = false;
   $("judgeBtn").textContent = "Оценить ответ";
+  $("variantBtn").hidden = !r.free;
+  $("partyVariantBtn").hidden = !r.free;
   $("judgeStatus").classList.add("hidden");
   $("result").classList.add("hidden");
   $("referenceBox").open = false;
@@ -611,7 +614,9 @@ function renderRound() {
   const loading = $("imgLoading");
   $("reloadImgBtn").hidden = true;
   loading.classList.remove("hidden");
-  loading.querySelector("div:last-child").innerHTML = "ИИ рисует картинку…<br>AI Horde — до ~2,5 минут, потом быстрый резерв";
+  loading.querySelector("div:last-child").innerHTML = r.free
+    ? "ИИ рисует картинку…<br>AI Horde — до ~2,5 минут, потом быстрый резерв"
+    : "Загружаем картинку раунда…";
   img.classList.add("hidden");
   const roundToken = ++imgToken;
   ensureRoundImage(r, t => {
@@ -882,9 +887,14 @@ function ensureRoundImage(r, onTick) {
   if (r.imgSrc) return Promise.resolve(r.imgSrc);
   if (!r.imgPromise) {
     r.imgPromise = (async () => {
-      let src = await workerGenerate(r.prompt, r.seed);
-      if (!src) src = await hordeGenerate(r.prompt, r.seed, onTick);
-      if (!src) src = await loadImg(imageUrl(r.prompt, r.seed), 120000);
+      let src;
+      if (!r.free) {
+        src = await loadImg(r.url, 60000);
+      } else {
+        src = await workerGenerate(r.prompt, r.seed);
+        if (!src) src = await hordeGenerate(r.prompt, r.seed, onTick);
+        if (!src) src = await loadImg(imageUrl(r.prompt, r.seed), 120000);
+      }
       if (src) { r.imgSrc = src; return src; }
       r.imgPromise = null;
       return null;
@@ -908,13 +918,14 @@ async function visionJudge(round, playerUrl) {
   const system = 'Ты — судья игры. Первая картинка — эталон, вторая — нарисована ИИ по описанию игрока, который описывал первую своими словами. Оцени, насколько вторая похожа на первую: объекты, стиль, свет, атмосфера, композиция. Верни СТРОГО валидный JSON без markdown: {"score": число 0-100, "matched": ["совпавшие детали"], "missed": ["важные отличия"], "comment": "короткая живая оценка на русском, 1-2 предложения"}. 0 — не похоже совсем, 50 — общая идея та же, 90+ — почти одинаковые.';
   const ctrl = new AbortController();
   const timeout = setTimeout(() => ctrl.abort(), 45000);
+  const refUrl = /^(https?:|data:)/.test(round.url) ? round.url : new URL(round.url, location.href).href;
   const payload = JSON.stringify({
     model: "openai-fast",
     messages: [
       { role: "system", content: system },
       { role: "user", content: [
         { type: "text", text: "Картинка 1 — эталон. Картинка 2 — по описанию игрока. Сравни их и верни JSON." },
-        { type: "image_url", image_url: { url: round.url } },
+        { type: "image_url", image_url: { url: refUrl } },
         { type: "image_url", image_url: { url: playerUrl } }
       ] }
     ]
@@ -1575,12 +1586,10 @@ function handleTvData(d) {
     if (d.free) {
       applyRound({ index: 0, bonus: false, free: true, seed: d.seed, title: d.title || "Свободный раунд", prompt: d.prompt, ru: d.ru || [] });
     } else {
-      setRound(d.index, d.bonus);
-      if (d.seed != null && d.seed !== currentRound.seed) {
-        currentRound.seed = d.seed;
-        currentRound.url = imageUrl(currentRound.prompt, currentRound.seed);
-        renderRound();
-      }
+      currentRound = d.bonus
+        ? { index: d.index, bonus: true, poolIndex: d.poolIndex, seed: d.seed, title: "Случайный раунд", prompt: d.prompt, ru: d.ru || [] }
+        : { index: d.index, bonus: false, title: d.title, prompt: d.prompt, ru: d.ru || [] };
+      applyRound(currentRound);
     }
   } else if (d.type === "turn") {
     $("tvTurnName").textContent = d.name || "—";
@@ -1736,6 +1745,7 @@ function busPublish(msg) {
   fetch("https://ntfy.sh/kolupaevka-bus-" + connectedCode, { method: "POST", body: body }).catch(() => {});
 }
 function newVariant() {
+  if (!currentRound || !currentRound.free) return;
   currentRound.seed = Math.floor(Math.random() * 999999);
   currentRound.url = imageUrl(currentRound.prompt, currentRound.seed);
   renderRound();
@@ -1745,7 +1755,7 @@ function newVariant() {
 function sendTvRound() {
   if (!gameStarted) return;
   const r = currentRound;
-  sendTv({ type: "round", index: r.index, bonus: r.bonus, free: r.free, seed: r.seed, title: r.title, prompt: r.prompt, ru: r.ru, cf: getWorkerList() });
+  sendTv({ type: "round", index: r.index, bonus: r.bonus, free: r.free, seed: r.seed, poolIndex: r.poolIndex, title: r.title, prompt: r.prompt, ru: r.ru, cf: getWorkerList() });
 }
 
 $("judgeBtn").onclick = judgeGuess;
