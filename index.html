@@ -198,7 +198,6 @@
   <img class="hero" src="assets/hero.jpg" alt="Новый год в Колупаевке — медведи у ёлок">
   <button class="btn big menu-btn party" id="playBtn">▶ Играть</button>
   <button class="btn big menu-btn help" id="menuHelpBtn">❓ Как играть</button>
-  <button class="btn ghost" id="menuSoloBtn" style="margin-top:8px;">🎮 Одиночная игра (для себя)</button>
 </div>
 
 <div class="app hidden" id="chooseApp">
@@ -345,15 +344,6 @@
     <div class="note" id="setupNote" style="margin-bottom:14px;">После «Играть» картинка появится на телевизоре и здесь, на телефоне. Кнопка 🔗 в шапке — повторная синхронизация с ТВ.</div>
   </div>
 
-  <div class="round-nav">
-    <button class="btn secondary" id="partyPrevBtn">←</button>
-    <div class="rn-label" id="partyRoundLabel"></div>
-    <button class="btn secondary" id="partyNextBtn">→</button>
-    <button class="btn secondary" id="partyBonusBtn" title="Случайный раунд">🎲</button>
-    <button class="btn secondary" id="partyVariantBtn" title="Другая картинка для этого раунда">🔀</button>
-    <button class="btn secondary" id="partyFreeBtn" title="Свободный раунд: свой секретный промпт">✏️</button>
-  </div>
-
   <div class="hidden" id="partyTurnArea">
     <div class="card turn-card">
       <div class="img-wrap">
@@ -395,6 +385,15 @@
       </div>
       <button class="btn big secondary" id="nextTurnBtn" style="margin-top:10px;">Следующий игрок →</button>
     </div>
+  </div>
+
+  <div class="round-nav">
+    <button class="btn secondary" id="partyPrevBtn">←</button>
+    <div class="rn-label" id="partyRoundLabel"></div>
+    <button class="btn secondary" id="partyNextBtn">→</button>
+    <button class="btn secondary" id="partyBonusBtn" title="Случайный раунд">🎲</button>
+    <button class="btn secondary" id="partyVariantBtn" title="Другая картинка для этого раунда">🔀</button>
+    <button class="btn secondary" id="partyFreeBtn" title="Свободный раунд: свой секретный промпт">✏️</button>
   </div>
 
   <div class="card">
@@ -1369,7 +1368,6 @@ $("startGameBtn").onclick = () => {
   sendTvRound();
 };
 $("menuHelpBtn").onclick = () => $("helpModal").classList.remove("hidden");
-$("menuSoloBtn").onclick = () => showView("phone");
 $("helpBtn").onclick = () => $("helpModal").classList.remove("hidden");
 $("partyHelpBtn").onclick = () => $("helpModal").classList.remove("hidden");
 $("helpCloseBtn").onclick = () => $("helpModal").classList.add("hidden");
