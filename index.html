@@ -172,6 +172,7 @@
   }
   .tv-reveal .rv-label { display: block; font-size: 2.6vmin; color: var(--muted); font-weight: 500; margin-bottom: 1vmin; }
   .tv-hint { text-align: center; color: var(--muted); font-size: 2.4vmin; }
+  .tv-banner { text-align: center; color: var(--gold); font-size: 3vmin; font-weight: 700; }
 
   .tv-compare { display: flex; gap: 2vmin; height: 100%; width: 100%; align-items: center; justify-content: center; }
   .tv-compare .img-wrap { height: 100%; width: auto; flex: 1; min-width: 0; aspect-ratio: auto; }
@@ -340,8 +341,8 @@
       <div class="players-row" id="playerList"></div>
     </div>
 
-    <button class="btn big menu-btn party" id="startGameBtn">▶ Играть</button>
-    <div class="note" id="setupNote" style="margin-bottom:14px;">После «Играть» картинка появится на телевизоре и здесь, на телефоне. Кнопка 🔗 в шапке — повторная синхронизация с ТВ.</div>
+    <button class="btn big menu-btn party" id="startGameBtn">▶ Начать игру</button>
+    <div class="note" id="setupNote" style="margin-bottom:14px;">После «Начать игру» картинка появится на телевизоре и здесь, на телефоне. Кнопка 🔗 в шапке — повторная синхронизация с ТВ.</div>
   </div>
 
   <div class="hidden" id="partyTurnArea">
@@ -410,7 +411,7 @@
     <ol>
       <li>На ТВ и телефоне откройте игру → <b>▶ Играть</b> → выберите, где вы: <b>📺 телевизор</b> или <b>📱 телефон</b>.</li>
       <li>На ТВ появится <b>код</b> (4 цифры) — введите его на телефоне → 🔗 Подключить.</li>
-      <li>На телефоне добавьте <b>имена игроков</b> → <b>▶ Играть</b> — картинка появится на ТВ и на телефоне.</li>
+      <li>На телефоне добавьте <b>имена игроков</b> → <b>▶ Начать игру</b> — картинка появится на ТВ и на телефоне.</li>
     </ol>
     <h4>Ход игры — по очереди</h4>
     <ol>
@@ -438,6 +439,7 @@
       <button class="btn secondary" id="tvExitBtn">✕ Выйти</button>
     </div>
   </div>
+  <div class="tv-banner hidden" id="tvWaitingNote">⏳ Ожидание игры — на телефоне добавьте игроков и нажмите «▶ Начать игру»</div>
   <div class="tv-stage hidden" id="tvWait">
     <div class="tv-wait">
       <span class="pair-code" id="tvWaitCode">····</span>
@@ -1214,6 +1216,7 @@ function enterTv() {
   if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
   resetTimer(90);
   initTvPeer();
+  $("tvWaitingNote").classList.add("hidden");
   $("tvWait").classList.toggle("hidden", gameStarted);
   $("tvStageSingle").classList.toggle("hidden", !gameStarted);
 }
@@ -1255,7 +1258,11 @@ function handleTvData(d) {
   if (!d || !d.type) return;
   if (d.type === "synced") {
     enterTv();
+    $("tvWait").classList.add("hidden");
+    $("tvStageSingle").classList.remove("hidden");
+    $("tvWaitingNote").classList.remove("hidden");
   } else if (d.type === "round") {
+    $("tvWaitingNote").classList.add("hidden");
     $("tvWait").classList.add("hidden");
     $("tvStageSingle").classList.remove("hidden");
     exitTvCompare();
