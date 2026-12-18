@@ -412,20 +412,21 @@
     <div class="modal-title">Как играть 🎄</div>
     <h4>Подключение — 3 шага</h4>
     <ol>
-      <li>На ТВ и телефоне откройте игру → <b>▶ Играть</b> → выберите, где вы: <b>📺 телевизор</b> или <b>📱 телефон</b>.</li>
-      <li>На ТВ появится <b>код</b> (4 цифры) — введите его на телефоне → 🔗 Подключить.</li>
-      <li>На телефоне добавьте <b>имена игроков</b> → <b>▶ Начать игру</b> — картинка появится на ТВ и на телефоне.</li>
+      <li>На ТВ и телефоне откройте игру → <b>▶ Играть</b> → выберите устройство: <b>📺 телевизор</b> или <b>📱 телефон</b>.</li>
+      <li>На ТВ появится <b>код</b> (4 цифры) и надпись «Ожидание игры». На телефоне введите код → 🔗 Подключить.</li>
+      <li>На телефоне (меню ведущего): введите имя → <b>＋ Добавить</b> для каждого игрока → <b>▶ Начать игру</b>. Картинка появится на ТВ.</li>
     </ol>
-    <h4>Ход игры — по очереди</h4>
+    <h4>Ход игры</h4>
     <ol>
-      <li>Игрок описывает картинку голосом 🎤 (или текстом) на телефоне — <b>без запрещённых слов 🚫</b>.</li>
-      <li><b>Отправить</b> → ИИ рисует по описанию, судья ставит 0–100.</li>
-      <li>На ТВ — сравнение двух картинок. На телефоне — «Следующий игрок →», после последнего игрока — «Следующий раунд →».</li>
+      <li>Игрок говорит в 🎤 (или пишет текстом) описание картинки — <b>без запрещённых слов 🚫</b> (список на ТВ).</li>
+      <li><b>Отправить</b> → ИИ рисует по описанию. На ТВ — сравнение: оригинал и версия игрока.</li>
+      <li>Ведущий ставит оценку 0–100, ИИ-судья ставит свою — <b>в итог идёт сумма</b>.</li>
+      <li>Далее «Следующий игрок →». После последнего игрока — «Следующий раунд →», проходят все 10 раундов.</li>
     </ol>
     <h4>Кнопки ведущего</h4>
     <ul>
-      <li><b>← →</b> сменить раунд · <b>🎲</b> случайный · <b>🔀</b> другая картинка · <b>✏️</b> свой секретный промпт.</li>
-      <li>Голос лучше всего работает в Chrome. Если судья недоступен — включится офлайн-оценка, игра не прервётся.</li>
+      <li><b>← →</b> сменить раунд · <b>🎲</b> случайный раунд · <b>✏️</b> свой секретный промпт (свободный раунд).</li>
+      <li>Голос лучше всего работает в Chrome. Если ИИ недоступен — ведущий ставит оценку сам, игра не прервётся.</li>
     </ul>
     <button class="btn big" id="helpCloseBtn" style="margin-top:14px;">Понятно, играем!</button>
   </div>
@@ -1339,7 +1340,11 @@ function updateTurnScores() {
   $("pAttemptInfo").innerHTML = parts.join(" · ") + (turnPlayerName ? " · " + escapeHtml(turnPlayerName) : "");
   if (gameStarted && turnPlayerUrl && currentRound) {
     const url = turnPlayerUrl, roundUrl = currentRound.url;
-    tvPlayerPayload(url).then(p => sendTv({ type: "playerImage", original: roundUrl, player: p, prompt: turnPlayerPrompt, seed: turnPlayerSeed, score: turnJudgeScore, hostScore: turnHostScore, name: turnPlayerName, text: turnGuessText }));
+    tvPlayerPayload(url).then(p => {
+      const msg = { type: "playerImage", original: roundUrl, player: p, prompt: turnPlayerPrompt, seed: turnPlayerSeed, score: turnJudgeScore, hostScore: turnHostScore, name: turnPlayerName, text: turnGuessText };
+      sendTv(msg);
+      setTimeout(() => sendTv(msg), 2500);
+    });
   }
 }
 
@@ -1414,7 +1419,11 @@ async function partyJudge() {
   $("hostScoreInput").value = "";
   $("nextTurnBtn").textContent = turnIdx === players.length - 1 ? "Следующий раунд →" : "Следующий игрок →";
   if (gameStarted) {
-    tvPlayerPayload(finalUrl).then(p => sendTv({ type: "playerImage", original: r.url, player: p, prompt: turnPlayerPrompt, seed: turnPlayerSeed, score: null, hostScore: null, name: player, text: guess }));
+    tvPlayerPayload(finalUrl).then(p => {
+      const msg = { type: "playerImage", original: r.url, player: p, prompt: turnPlayerPrompt, seed: turnPlayerSeed, score: null, hostScore: null, name: player, text: guess };
+      sendTv(msg);
+      setTimeout(() => sendTv(msg), 2500);
+    });
   }
 
   judgeStatusHandler = t => { if (token === partyJudgeToken) $("pAttemptInfo").textContent = "🤖 " + t; };
@@ -1562,6 +1571,10 @@ function showTvCompare(originalUrl, playerUrl, score, hostScore, name, text, pro
   tvO.src = originalUrl;
   const tvP = $("tvPlayerImg");
   if (playerUrl) {
+    tvP.onerror = () => {
+      tvP.onerror = null;
+      if (prompt && seed != null) { tvP.removeAttribute("src"); ensurePlayerTvImage(prompt, seed, tvP); }
+    };
     tvP.src = playerUrl;
   } else if (prompt && seed != null) {
     tvP.removeAttribute("src");
