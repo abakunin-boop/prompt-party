@@ -1277,19 +1277,27 @@ function initTvPeer() {
 }
 
 function startTvBus() {
-  if (tvBus || typeof EventSource === "undefined") return;
-  try {
-    tvBus = new EventSource("https://ntfy.sh/kolupaevka-bus-" + tvCode + "/sse");
-    tvBus.onmessage = e => {
-      try {
-        const m = JSON.parse(e.data);
-        if (!m.message) return;
-        const d = JSON.parse(m.message);
-        handleTvData(d);
-      } catch {}
-    };
-    tvBus.onerror = () => {};
-  } catch {}
+  if (tvBus) return;
+  let after = "";
+  const poll = async () => {
+    try {
+      const url = "https://ntfy.sh/kolupaevka-bus-" + tvCode + "/json?poll=1" + (after ? "&after=" + after : "");
+      const res = await fetch(url);
+      if (!res.ok) return;
+      const lines = (await res.text()).trim().split("\n").filter(Boolean);
+      for (const line of lines) {
+        try {
+          const m = JSON.parse(line);
+          if (m.event !== "message" || !m.message) continue;
+          after = m.id;
+          handleTvData(JSON.parse(m.message));
+        } catch {}
+      }
+      if (lines.length) $("tvPairCode").textContent = "Код ТВ: " + tvCode + " · канал активен";
+    } catch {}
+  };
+  poll();
+  tvBus = setInterval(poll, 2500);
 }
 
 function connectTv() {
