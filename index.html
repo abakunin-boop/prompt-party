@@ -508,6 +508,7 @@ const STORAGE_KEY = "promptparty_scores_v1";
 let currentRound = null;
 let bestScores = loadScores();
 let judgeAbort = null;
+let judgeStatusHandler = null;
 
 const $ = id => document.getElementById(id);
 
@@ -698,7 +699,7 @@ async function judgeRequest(round, guess, statusEl) {
   judgeAbort = new AbortController();
   const signal = judgeAbort.signal;
   const timeout = setTimeout(() => judgeAbort.abort(), 90000);
-  const setStatus = t => { if (statusEl) statusEl.querySelector("div:last-child").textContent = t; };
+  const setStatus = t => { if (statusEl) statusEl.querySelector("div:last-child").textContent = t; if (judgeStatusHandler) judgeStatusHandler(t); };
 
   const system = 'Ты — судья игры. Игрок видел картинку, сгенерированную по эталонному промпту, и описал её своими словами (возможно, голосом, поэтому возможны оговорки). По описанию игрока ИИ нарисовал свою картинку. Сравни описание с эталоном по смыслу: объекты, стиль, свет, атмосфера, детали. Запрещённые слова игрок не использовал, поэтому их отсутствие — не ошибка. Язык ответа не важен, перефразирование допустимо. Верни СТРОГО валидный JSON без markdown и без лишнего текста: {"score": число 0-100, "matched": ["совпавшие детали"], "missed": ["важные упущенные детали"], "comment": "короткая живая оценка на русском, 1-2 предложения"}. 0 — ничего общего, 50 — основная идея угадана, 90+ — почти полное совпадение.';
   const user = "Эталонный промпт: " + r.prompt + "\n\nОписание игрока: " + guess;
@@ -714,7 +715,7 @@ async function judgeRequest(round, guess, statusEl) {
         const err = JSON.parse(text);
         if (err && err.error && err.error.code === "FREE_LIMIT") {
           const m = String(err.error.message || "").match(/after (\d+)s/);
-          waitSec = m ? parseInt(m[1], 10) + 2 : 47;
+          waitSec = m ? Math.min(parseInt(m[1], 10) + 2, 30) : 30;
         }
       } catch {}
       const e = new Error("judge_failed");
@@ -790,9 +791,12 @@ function loadImg(url, timeoutMs) {
 async function visionJudge(round, playerUrl) {
   const judgeKey = getJudgeKey();
   const system = 'Ты — судья игры. Первая картинка — эталон, вторая — нарисована ИИ по описанию игрока, который описывал первую своими словами. Оцени, насколько вторая похожа на первую: объекты, стиль, свет, атмосфера, композиция. Верни СТРОГО валидный JSON без markdown: {"score": число 0-100, "matched": ["совпавшие детали"], "missed": ["важные отличия"], "comment": "короткая живая оценка на русском, 1-2 предложения"}. 0 — не похоже совсем, 50 — общая идея та же, 90+ — почти одинаковые.';
+  const ctrl = new AbortController();
+  const timeout = setTimeout(() => ctrl.abort(), 45000);
   try {
     const res = await fetch("https://text.pollinations.ai/openai", {
       method: "POST",
+      signal: ctrl.signal,
       headers: Object.assign({ "Content-Type": "application/json" }, judgeKey ? { "Authorization": "Bearer " + judgeKey } : {}),
       body: JSON.stringify({
         model: "openai-fast",
@@ -812,22 +816,36 @@ async function visionJudge(round, playerUrl) {
     return d && typeof d.score === "number" ? d : null;
   } catch {
     return null;
+  } finally {
+    clearTimeout(timeout);
   }
 }
 
-async function translateGuess(guess) {
+async function translateGuess(guess, statusFn) {
   const judgeKey = getJudgeKey();
   const headers = Object.assign({ "Content-Type": "application/json" }, judgeKey ? { "Authorization": "Bearer " + judgeKey } : {});
   const system = 'Переведи описание изображения с русского на английский язык для генератора изображений. Верни СТРОГО валидный JSON без markdown: {"en":"english prompt"}. Переводи точно, ничего не добавляй от себя.';
   const body = JSON.stringify({ model: "openai-fast", messages: [ { role: "system", content: system }, { role: "user", content: guess } ] });
-  for (let i = 0; i < 2; i++) {
+  const setT = t => { if (statusFn) statusFn(t); };
+  for (let i = 0; i < 3; i++) {
+    setT(i === 0 ? "переводим описание на английский…" : "переводчик занят — повтор " + (i + 1) + "/3…");
     try {
       const res = await fetch("https://text.pollinations.ai/openai", { method: "POST", headers: headers, body: body });
-      if (!res.ok) return null;
-      const json = await res.json();
-      const d = extractJson(json.choices && json.choices[0] && json.choices[0].message ? json.choices[0].message.content : "");
-      if (d && d.en && typeof d.en === "string" && d.en.trim()) return d.en.trim();
-      return null;
+      if (res.status === 429) { await new Promise(r => setTimeout(r, 12000)); continue; }
+      if (res.ok) {
+        const json = await res.json();
+        const d = extractJson(json.choices && json.choices[0] && json.choices[0].message ? json.choices[0].message.content : "");
+        if (d && d.en && typeof d.en === "string" && d.en.trim()) return d.en.trim();
+      }
+    } catch {}
+    try {
+      setT("переводим описание (резервный канал)…");
+      const url = "https://text.pollinations.ai/" + encodeURIComponent(system + "\n\n" + guess) + "?model=openai-fast" + (judgeKey ? "&token=" + encodeURIComponent(judgeKey) : "");
+      const res2 = await fetch(url);
+      if (res2.ok) {
+        const d2 = extractJson(await res2.text());
+        if (d2 && d2.en && typeof d2.en === "string" && d2.en.trim()) return d2.en.trim();
+      }
     } catch {}
   }
   return null;
@@ -870,6 +888,23 @@ function editJudgeKey() {
   const k = prompt("Бесплатный API-ключ Pollinations (получить: enter.pollinations.ai).\nКлюч хранится только в ЭТОМ браузере и никуда не отправляется, кроме API судьи.\nСтатус: " + (getJudgeKey() ? "ключ сохранён ✓" : "ключа НЕТ — судья будет упираться в бесплатный лимит") + "\nОставьте пустым, чтобы играть без ключа (медленнее):", getJudgeKey());
   if (k === null) return;
   localStorage.setItem(JUDGE_KEY_STORAGE, k.trim());
+  if (k.trim()) testJudgeKey();
+}
+
+async function testJudgeKey() {
+  const key = getJudgeKey();
+  try {
+    const res = await fetch("https://text.pollinations.ai/openai", {
+      method: "POST",
+      headers: Object.assign({ "Content-Type": "application/json" }, key ? { "Authorization": "Bearer " + key } : {}),
+      body: JSON.stringify({ model: "openai-fast", messages: [ { role: "user", content: "ping" } ] })
+    });
+    if (res.ok) alert("✅ Ключ работает — переводчик и судья будут отвечать нормально.");
+    else if (res.status === 429) alert("⚠️ Ключ принят, но упёрся в лимит (429). Подождите пару минут и играйте — судья сам повторяет запросы.");
+    else alert("❌ Ключ НЕ принят (HTTP " + res.status + "). Возьмите новый ключ на enter.pollinations.ai и введите заново через ⚙️.");
+  } catch {
+    alert("❌ Сеть недоступна — не удалось проверить ключ.");
+  }
 }
 
 const STOP_WORDS = new Set(["и","в","на","с","по","за","из","у","к","о","а","но","или","что","как","это","этот","там","туда","the","a","an","of","in","on","with","and","is","are"]);
@@ -1141,10 +1176,12 @@ async function partyJudge() {
   turnGuessText = guess;
   $("partyJudgeBtn").disabled = true;
   $("partyStatus").classList.remove("hidden");
-  $("partyStatus").querySelector("div:last-child").textContent = "Игрок " + player + ", готовим описание для генератора…";
+  const st = $("partyStatus").querySelector("div:last-child");
+  st.textContent = "Игрок " + player + ", переводим описание…";
 
-  const enPrompt = await translateGuess(guess);
-  const playerUrl = imageUrl(enPrompt || guess, Math.floor(Math.random() * 999999));
+  const enPrompt = await translateGuess(guess, t => { st.textContent = "Игрок " + player + ", " + t; });
+  const playerPrompt = (enPrompt || guess) + ", highly detailed, sharp focus, vibrant colors, professional digital art";
+  const playerUrl = imageUrl(playerPrompt, Math.floor(Math.random() * 999999));
   const okUrl = await loadImg(playerUrl, 120000);
 
   $("partyStatus").classList.add("hidden");
@@ -1170,7 +1207,10 @@ async function partyJudge() {
   $("nextTurnBtn").textContent = turnIdx === players.length - 1 ? "Следующий раунд →" : "Следующий игрок →";
   if (gameStarted) sendTv({ type: "playerImage", original: r.url, player: okUrl, score: null, hostScore: null, name: player, text: guess });
 
+  judgeStatusHandler = t => { if (token === partyJudgeToken) $("pAttemptInfo").textContent = "🤖 " + t; };
+  $("pAttemptInfo").textContent = "🤖 судья смотрит картинки…";
   const data = await judgeAttemptScore(r, guess, okUrl, null);
+  judgeStatusHandler = null;
   if (token !== partyJudgeToken) return;
   if (!data || typeof data.score !== "number") return;
   const score = Math.max(0, Math.min(100, Math.round(data.score)));
