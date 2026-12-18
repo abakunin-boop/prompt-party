@@ -611,14 +611,19 @@ function renderRound() {
   const loading = $("imgLoading");
   $("reloadImgBtn").hidden = true;
   loading.classList.remove("hidden");
-  loading.querySelector("div:last-child").innerHTML = "ИИ рисует картинку…<br>это займёт 5–20 секунд";
+  loading.querySelector("div:last-child").innerHTML = "ИИ рисует картинку…<br>AI Horde — до ~2,5 минут, потом быстрый резерв";
   img.classList.add("hidden");
-  queueImageLoad(img, r.url).then(ok => {
-    if (ok) {
+  const roundToken = ++imgToken;
+  ensureRoundImage(r, t => {
+    if (roundToken === imgToken) loading.querySelector("div:last-child").innerHTML = "ИИ рисует картинку…<br>" + t;
+  }).then(src => {
+    if (roundToken !== imgToken) return;
+    if (src) {
+      img.src = src;
       img.classList.remove("hidden");
       loading.classList.add("hidden");
-    } else if (imgToken && !img.complete) {
-      loading.innerHTML = '<div class="img-error">Генератор занят — подождите пару секунд и нажмите перезагрузить 🔄</div>';
+    } else {
+      loading.innerHTML = '<div class="img-error">Генераторы заняты — нажмите перезагрузить 🔄</div>';
       $("reloadImgBtn").hidden = false;
     }
   });
@@ -628,12 +633,14 @@ function renderRound() {
   const tvLoading = $("tvImgLoading");
   tvLoading.classList.remove("hidden");
   tvImg.classList.add("hidden");
-  queueImageLoad(tvImg, r.url).then(ok => {
-    if (ok) {
+  ensureRoundImage(r).then(src => {
+    if (roundToken !== imgToken) return;
+    if (src) {
+      tvImg.src = src;
       tvImg.classList.remove("hidden");
       tvLoading.classList.add("hidden");
     } else {
-      tvLoading.innerHTML = '<div class="img-error">Генератор занят — подождите пару секунд и нажмите «🔀 Другая картинка» на телефоне</div>';
+      tvLoading.innerHTML = '<div class="img-error">Генераторы заняты — нажмите «🔄 Перезагрузить картинку» на телефоне</div>';
     }
   });
 
@@ -795,6 +802,107 @@ function loadImg(url, timeoutMs) {
   });
 }
 
+const HORDE_MODEL = "AlbedoBase XL (SDXL)";
+const HORDE_AGENT = "PromptParty:1.0:web";
+const HORDE_TIMEOUT_MS = 150000;
+
+const CF_WORKER_STORAGE = "promptparty_cf_workers";
+let cfWorkerIdx = 0;
+
+function getWorkerList() {
+  try { return (JSON.parse(localStorage.getItem(CF_WORKER_STORAGE)) || []).filter(u => typeof u === "string" && /^https:\/\//.test(u.trim())).map(u => u.trim()); }
+  catch { return []; }
+}
+
+function getWorkerUrl() {
+  const list = getWorkerList();
+  return list.length ? list[0] : "";
+}
+
+async function workerGenerate(prompt, seed) {
+  const list = getWorkerList();
+  for (let i = 0; i < list.length; i++) {
+    const url = list[(cfWorkerIdx + i) % list.length];
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt: prompt, seed: seed, width: 512, height: 512 })
+      });
+      if (!res.ok) continue;
+      const j = await res.json();
+      if (j && j.image) { cfWorkerIdx = (cfWorkerIdx + i + 1) % Math.max(1, list.length); return "data:image/jpeg;base64," + j.image; }
+    } catch {}
+  }
+  return null;
+}
+
+function hordeSubmit(prompt, seed) {
+  return fetch("https://aihorde.net/api/v2/generate/async", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "apikey": "0000000000", "Client-Agent": HORDE_AGENT },
+    body: JSON.stringify({
+      prompt: prompt,
+      params: { width: 512, height: 512, steps: 20, cfg_scale: 7, sampler_name: "k_euler_a", seed: seed },
+      nsfw: false,
+      censor_nsfw: true,
+      shared: false,
+      models: [HORDE_MODEL]
+    })
+  }).then(res => res.ok ? res.json() : null).then(j => (j && j.id) ? j.id : null).catch(() => null);
+}
+
+async function hordeWait(id, onTick, maxMs) {
+  const start = Date.now();
+  while (Date.now() - start < (maxMs || HORDE_TIMEOUT_MS)) {
+    await new Promise(r => setTimeout(r, 5000));
+    try {
+      const c = await (await fetch("https://aihorde.net/api/v2/generate/check/" + id)).json();
+      if (c.faulted) return null;
+      if (c.done) {
+        const s = await (await fetch("https://aihorde.net/api/v2/generate/status/" + id)).json();
+        const g = s && s.generations && s.generations[0];
+        return (g && g.img) ? "data:image/webp;base64," + g.img : null;
+      }
+      if (onTick && typeof c.wait_time === "number") onTick(c.wait_time);
+    } catch {}
+  }
+  return null;
+}
+
+async function hordeGenerate(prompt, seed, onTick) {
+  const id = await hordeSubmit(prompt, seed);
+  if (!id) return null;
+  return await hordeWait(id, w => {
+    if (onTick) onTick("AI Horde: в очереди ~" + Math.max(1, Math.round(w / 60)) + " мин — потом быстрый резерв");
+  }, HORDE_TIMEOUT_MS);
+}
+
+function ensureRoundImage(r, onTick) {
+  if (r.imgSrc) return Promise.resolve(r.imgSrc);
+  if (!r.imgPromise) {
+    r.imgPromise = (async () => {
+      let src = await workerGenerate(r.prompt, r.seed);
+      if (!src) src = await hordeGenerate(r.prompt, r.seed, onTick);
+      if (!src) src = await loadImg(imageUrl(r.prompt, r.seed), 120000);
+      if (src) { r.imgSrc = src; return src; }
+      r.imgPromise = null;
+      return null;
+    })();
+  }
+  return r.imgPromise;
+}
+
+function ensurePlayerTvImage(prompt, seed, imgEl) {
+  workerGenerate(prompt, seed).then(src => {
+    if (src) { imgEl.src = src; return; }
+    hordeGenerate(prompt, seed).then(src2 => {
+      if (src2) { imgEl.src = src2; return; }
+      loadImg(imageUrl(prompt, seed), 120000).then(u => { if (u) imgEl.src = u; });
+    });
+  });
+}
+
 async function visionJudge(round, playerUrl) {
   const judgeKey = getJudgeKey();
   const system = 'Ты — судья игры. Первая картинка — эталон, вторая — нарисована ИИ по описанию игрока, который описывал первую своими словами. Оцени, насколько вторая похожа на первую: объекты, стиль, свет, атмосфера, композиция. Верни СТРОГО валидный JSON без markdown: {"score": число 0-100, "matched": ["совпавшие детали"], "missed": ["важные отличия"], "comment": "короткая живая оценка на русском, 1-2 предложения"}. 0 — не похоже совсем, 50 — общая идея та же, 90+ — почти одинаковые.';
@@ -922,6 +1030,19 @@ function editJudgeKey() {
   if (k === null) return;
   localStorage.setItem(JUDGE_KEY_STORAGE, k.trim());
   if (k.trim()) testJudgeKey();
+  const list = getWorkerList();
+  const w = prompt("Cloudflare Workers AI — самый быстрый генератор (~200 картинок/день на аккаунт).\nИнструкция: файл CF-WORKER.md в репозитории.\nСейчас подключено: " + list.length + " шт." + (list.length ? "\n" + list.map((u, i) => (i + 1) + ". " + u).join("\n") : "") + "\n\nВставьте ещё один URL воркера (другой аккаунт Cloudflare = ещё +200 картинок/день) — он добавится в список.\nВведите ПРОБЕЛ и ОК — очистить список.\nПусто + ОК — оставить как есть:", "");
+  if (w === null) return;
+  const wu = w.trim();
+  if (wu === "") { /* ничего не менять */ }
+  else if (wu === " ") localStorage.setItem(CF_WORKER_STORAGE, "[]");
+  else if (/^https:\/\//.test(wu)) {
+    const next = list.indexOf(wu) === -1 ? list.concat([wu]) : list;
+    localStorage.setItem(CF_WORKER_STORAGE, JSON.stringify(next));
+    alert("✅ Cloudflare Worker'ов подключено: " + next.length + " — игра переключается между ними автоматически, когда один упирается в дневной лимит.");
+  } else {
+    alert("❌ URL должен начинаться с https:// (например https://prompt-party-img.ваш-логин.workers.dev)");
+  }
 }
 
 async function testJudgeKey() {
@@ -1164,6 +1285,8 @@ let turnHostScore = null;
 let turnPlayerName = null;
 let turnPlayerUrl = null;
 let turnGuessText = null;
+let turnPlayerPrompt = null;
+let turnPlayerSeed = null;
 
 function turnFinalScore() {
   return (turnHostScore != null ? turnHostScore : 0) + (turnJudgeScore != null ? turnJudgeScore : 0);
@@ -1178,7 +1301,7 @@ function updateTurnScores() {
   parts.push("итог: " + turnFinalScore());
   $("pAttemptInfo").innerHTML = parts.join(" · ") + (turnPlayerName ? " · " + escapeHtml(turnPlayerName) : "");
   if (gameStarted && turnPlayerUrl && currentRound) {
-    sendTv({ type: "playerImage", original: currentRound.url, player: turnPlayerUrl, score: turnJudgeScore, hostScore: turnHostScore, name: turnPlayerName, text: turnGuessText });
+    sendTv({ type: "playerImage", original: currentRound.url, player: (turnPlayerUrl.indexOf("data:") === 0 ? null : turnPlayerUrl), prompt: turnPlayerPrompt, seed: turnPlayerSeed, score: turnJudgeScore, hostScore: turnHostScore, name: turnPlayerName, text: turnGuessText });
   }
 }
 
@@ -1214,8 +1337,22 @@ async function partyJudge() {
 
   const enPrompt = await translateGuess(guess, t => { st.textContent = "Игрок " + player + ", " + t; });
   const playerPrompt = (enPrompt || guess) + ", highly detailed, sharp focus, vibrant colors, professional digital art";
-  const playerUrl = imageUrl(playerPrompt, Math.floor(Math.random() * 999999));
-  const okUrl = await loadImg(playerUrl, 120000);
+  const playerSeed = Math.floor(Math.random() * 999999);
+  const playerUrl = imageUrl(playerPrompt, playerSeed);
+  turnPlayerPrompt = playerPrompt;
+  turnPlayerSeed = playerSeed;
+
+  st.textContent = "Игрок " + player + ", ИИ рисует (Cloudflare)…";
+  let okUrl = await workerGenerate(playerPrompt, playerSeed);
+  if (!okUrl) {
+    st.textContent = "Игрок " + player + ", ИИ рисует (AI Horde)…";
+    okUrl = await hordeGenerate(playerPrompt, playerSeed, t => { st.textContent = "Игрок " + player + ", " + t; });
+  }
+  let finalUrl = okUrl;
+  if (!okUrl) {
+    st.textContent = "Игрок " + player + ", резервный генератор — рисуем…";
+    finalUrl = await loadImg(playerUrl, 120000);
+  }
 
   $("partyStatus").classList.add("hidden");
   $("partyJudgeBtn").disabled = false;
@@ -1227,10 +1364,10 @@ async function partyJudge() {
   $("pJudgeComment").textContent = "";
   $("pMatchedRow").innerHTML = "";
   $("pMissedRow").innerHTML = "";
-  if (okUrl) {
-    turnPlayerUrl = okUrl;
+  if (finalUrl) {
+    turnPlayerUrl = finalUrl;
     $("pPlayerImgWrap").classList.remove("hidden");
-    $("pPlayerImg").src = okUrl;
+    $("pPlayerImg").src = finalUrl;
   } else {
     turnPlayerUrl = null;
     $("pPlayerImgWrap").classList.add("hidden");
@@ -1238,11 +1375,11 @@ async function partyJudge() {
   $("hostScoreBox").classList.remove("hidden");
   $("hostScoreInput").value = "";
   $("nextTurnBtn").textContent = turnIdx === players.length - 1 ? "Следующий раунд →" : "Следующий игрок →";
-  if (gameStarted) sendTv({ type: "playerImage", original: r.url, player: okUrl, score: null, hostScore: null, name: player, text: guess });
+  if (gameStarted) sendTv({ type: "playerImage", original: r.url, player: finalUrl, prompt: turnPlayerPrompt, seed: turnPlayerSeed, score: null, hostScore: null, name: player, text: guess });
 
   judgeStatusHandler = t => { if (token === partyJudgeToken) $("pAttemptInfo").textContent = "🤖 " + t; };
   $("pAttemptInfo").textContent = "🤖 судья смотрит картинки…";
-  const data = await judgeAttemptScore(r, guess, okUrl, null);
+  const data = await judgeAttemptScore(r, guess, finalUrl, null);
   judgeStatusHandler = null;
   if (token !== partyJudgeToken) return;
   if (!data || typeof data.score !== "number") return;
@@ -1379,9 +1516,17 @@ let tvCode = Math.floor(1000 + Math.random() * 9000);
 let phoneVia = null;
 let connectedCode = null;
 
-function showTvCompare(originalUrl, playerUrl, score, hostScore, name, text) {
-  $("tvOriginalImg").src = originalUrl;
-  $("tvPlayerImg").src = playerUrl;
+function showTvCompare(originalUrl, playerUrl, score, hostScore, name, text, prompt, seed) {
+  const tvO = $("tvOriginalImg");
+  tvO.onerror = () => { if (currentRound && currentRound.imgSrc) tvO.src = currentRound.imgSrc; };
+  tvO.src = originalUrl;
+  const tvP = $("tvPlayerImg");
+  if (playerUrl) {
+    tvP.src = playerUrl;
+  } else if (prompt && seed != null) {
+    tvP.removeAttribute("src");
+    ensurePlayerTvImage(prompt, seed, tvP);
+  }
   $("tvCompareLabel").textContent = name ? name : "Версия игрока";
   const final = turnFinalScore() != null && (hostScore != null || score != null) ? (hostScore != null ? hostScore : 0) + (score != null ? score : 0) : null;
   if (final != null) {
@@ -1414,12 +1559,14 @@ function exitTvCompare() {
 function handleTvData(d) {
   if (!d || !d.type) return;
   if (d.type === "synced") {
+    if (Array.isArray(d.cf) && d.cf.length && JSON.stringify(d.cf) !== localStorage.getItem(CF_WORKER_STORAGE)) localStorage.setItem(CF_WORKER_STORAGE, JSON.stringify(d.cf));
     enterTv();
     $("tvWait").classList.add("hidden");
     $("tvHeroStage").classList.remove("hidden");
     $("tvStageSingle").classList.add("hidden");
     $("tvWaitingNote").classList.remove("hidden");
   } else if (d.type === "round") {
+    if (d.cf && d.cf !== getWorkerUrl()) localStorage.setItem(CF_WORKER_STORAGE, d.cf);
     $("tvWaitingNote").classList.add("hidden");
     $("tvWait").classList.add("hidden");
     $("tvHeroStage").classList.add("hidden");
@@ -1440,8 +1587,8 @@ function handleTvData(d) {
     $("tvTurnInfo").classList.remove("hidden");
     $("tvHeroStage").classList.add("hidden");
     exitTvCompare();
-  } else if (d.type === "playerImage" && d.player) {
-    showTvCompare(d.original, d.player, d.score, d.hostScore, d.name, d.text);
+  } else if (d.type === "playerImage" && (d.player || d.prompt)) {
+    showTvCompare(d.original, d.player, d.score, d.hostScore, d.name, d.text, d.prompt, d.seed);
   }
 }
 function initTvPeer() {
@@ -1559,7 +1706,7 @@ function connectTv() {
 function onPhoneConnected(via) {
   phoneVia = via;
   $("tvConnStatus").textContent = "🔗 ТВ подключён!";
-  sendTv({ type: "synced" });
+  sendTv({ type: "synced", cf: getWorkerList() });
   setTimeout(() => { showView("party"); }, 900);
 }
 function sendTv(msg) {
@@ -1598,7 +1745,7 @@ function newVariant() {
 function sendTvRound() {
   if (!gameStarted) return;
   const r = currentRound;
-  sendTv({ type: "round", index: r.index, bonus: r.bonus, free: r.free, seed: r.seed, title: r.title, prompt: r.prompt, ru: r.ru });
+  sendTv({ type: "round", index: r.index, bonus: r.bonus, free: r.free, seed: r.seed, title: r.title, prompt: r.prompt, ru: r.ru, cf: getWorkerList() });
 }
 
 $("judgeBtn").onclick = judgeGuess;
