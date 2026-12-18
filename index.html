@@ -1169,7 +1169,7 @@ async function partyJudge() {
   if (gameStarted) sendTv({ type: "playerImage", original: r.url, player: okUrl, score: null, hostScore: null, name: player, text: guess });
 
   const data = await judgeAttemptScore(r, guess, okUrl, null);
-  if (token !== partyJudgeToken || partyHostScoreSet) return;
+  if (token !== partyJudgeToken) return;
   if (!data || typeof data.score !== "number") return;
   const score = Math.max(0, Math.min(100, Math.round(data.score)));
   turnJudgeScore = score;
