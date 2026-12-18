@@ -439,7 +439,11 @@
     </div>
   </div>
   <div class="tv-stage hidden" id="tvWait">
-    <div class="tv-wait">✓ Синхронизировано!<span>На телефоне ведущего добавьте игроков и нажмите «▶ Играть»</span></div>
+    <div class="tv-wait">
+      <span class="pair-code" id="tvWaitCode">····</span>
+      <span>Код подключения — введите его на телефоне</span>
+      <span>На телефоне: ▶ Играть → 📱 Этот экран — телефон → ввести код</span>
+    </div>
   </div>
   <div class="tv-stage" id="tvStageSingle">
     <div class="img-wrap">
@@ -1275,6 +1279,7 @@ function handleTvData(d) {
 function initTvPeer() {
   if (typeof Peer === "undefined") {
     $("tvPairCode").textContent = "Синхронизация с пультом недоступна";
+    $("tvWaitCode").textContent = "—";
     $("pairCode").textContent = "—";
     $("pairCodeNote").textContent = "Библиотека синхронизации не загрузилась — проверьте интернет и обновите страницу.";
     return;
@@ -1287,6 +1292,7 @@ function initTvPeer() {
       const codeText = "Код ТВ: " + id.slice(-4);
       $("tvPairCode").textContent = codeText;
       $("pairCode").textContent = id.slice(-4);
+      $("tvWaitCode").textContent = id.slice(-4);
     });
     tvPeer.on("connection", conn => {
       conn.on("data", handleTvData);
@@ -1294,6 +1300,7 @@ function initTvPeer() {
     });
     tvPeer.on("error", () => {
       $("tvPairCode").textContent = "Синхронизация с пультом недоступна";
+      $("tvWaitCode").textContent = "—";
       $("pairCode").textContent = "—";
     });
   } catch {
