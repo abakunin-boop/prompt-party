@@ -229,6 +229,7 @@
       <img id="roundImg" alt="Картинка раунда" class="hidden">
     </div>
     <button class="btn ghost" id="reloadImgBtn" style="margin-top:10px" hidden>🔄 Перезагрузить картинку</button>
+    <button class="btn ghost" id="variantBtn" style="margin-top:10px">🔀 Другая картинка для этого раунда</button>
   </div>
 
   <div class="card">
@@ -293,6 +294,7 @@
     <div class="rn-label" id="partyRoundLabel"></div>
     <button class="btn secondary" id="partyNextBtn">→</button>
     <button class="btn secondary" id="partyBonusBtn" title="Случайный раунд">🎲</button>
+    <button class="btn secondary" id="partyVariantBtn" title="Другая картинка для этого раунда">🔀</button>
     <button class="btn secondary" id="partyFreeBtn" title="Свободный раунд: свой секретный промпт">✏️</button>
   </div>
 
@@ -1130,6 +1132,11 @@ function handleTvData(d) {
       applyRound({ index: 0, bonus: false, free: true, seed: d.seed, title: d.title || "Свободный раунд", prompt: d.prompt, ru: d.ru || [] });
     } else {
       setRound(d.index, d.bonus);
+      if (d.seed != null && d.seed !== currentRound.seed) {
+        currentRound.seed = d.seed;
+        currentRound.url = imageUrl(currentRound.prompt, currentRound.seed);
+        renderRound();
+      }
     }
     resetTimer(90);
   } else if (d.type === "playerImage" && d.player) {
@@ -1183,8 +1190,16 @@ function sendTv(msg) {
     try { phoneConn.send(msg); } catch {}
   }
 }
+function newVariant() {
+  currentRound.seed = Math.floor(Math.random() * 999999);
+  currentRound.url = imageUrl(currentRound.prompt, currentRound.seed);
+  renderRound();
+  if (activeView === "party") sendTvRound();
+}
+
 function sendTvRound() {
-  sendTv({ type: "round", index: currentRound.index, bonus: currentRound.bonus });
+  const r = currentRound;
+  sendTv({ type: "round", index: r.index, bonus: r.bonus, free: r.free, seed: r.seed, title: r.title, prompt: r.prompt, ru: r.ru });
 }
 
 $("judgeBtn").onclick = judgeGuess;
@@ -1209,6 +1224,8 @@ $("playerNameInput").addEventListener("keydown", e => { if (e.key === "Enter") a
 $("partyPrevBtn").onclick = () => { setRound(currentRound.bonus ? ROUND_COUNT - 1 : (currentRound.index + ROUND_COUNT - 1) % ROUND_COUNT, false); renderPartyRound(); sendTvRound(); };
 $("partyNextBtn").onclick = () => { setRound(currentRound.bonus ? 0 : (currentRound.index + 1) % ROUND_COUNT, false); renderPartyRound(); sendTvRound(); };
 $("partyBonusBtn").onclick = () => { setRound(0, true); renderPartyRound(); sendTvRound(); };
+$("partyVariantBtn").onclick = newVariant;
+$("variantBtn").onclick = newVariant;
 $("partyFreeBtn").onclick = () => {
   const text = prompt("Свободный раунд: придумайте секретный промпт (можно по-русски).\nИгроки увидят только картинку, промпт останется у вас.", "");
   if (!text || !text.trim()) return;
