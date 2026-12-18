@@ -425,6 +425,11 @@
 
 <div class="tv-screen hidden" id="tvScreen">
   <div class="tv-banner hidden" id="tvWaitingNote">⏳ Ожидание игры — на телефоне добавьте игроков и нажмите «▶ Начать игру»</div>
+  <div class="tv-stage hidden" id="tvHeroStage">
+    <div class="img-wrap">
+      <img id="tvHeroImg" src="assets/hero.jpg" alt="Новый год в Колупаевке — медведи у ёлок">
+    </div>
+  </div>
   <div class="tv-turn hidden" id="tvTurnInfo">Отвечает: <span id="tvTurnName">—</span></div>
   <div class="tv-stage hidden" id="tvWait">
     <div class="tv-wait">
@@ -1178,6 +1183,7 @@ function enterTv() {
   startTvBus();
   initTvPeer();
   $("tvWaitingNote").classList.add("hidden");
+  $("tvHeroStage").classList.add("hidden");
   $("tvTurnInfo").classList.toggle("hidden", !gameStarted);
   $("tvWait").classList.toggle("hidden", gameStarted);
   $("tvStageSingle").classList.toggle("hidden", !gameStarted);
@@ -1235,11 +1241,13 @@ function handleTvData(d) {
   if (d.type === "synced") {
     enterTv();
     $("tvWait").classList.add("hidden");
-    $("tvStageSingle").classList.remove("hidden");
+    $("tvHeroStage").classList.remove("hidden");
+    $("tvStageSingle").classList.add("hidden");
     $("tvWaitingNote").classList.remove("hidden");
   } else if (d.type === "round") {
     $("tvWaitingNote").classList.add("hidden");
     $("tvWait").classList.add("hidden");
+    $("tvHeroStage").classList.add("hidden");
     $("tvStageSingle").classList.remove("hidden");
     exitTvCompare();
     if (d.free) {
@@ -1255,6 +1263,7 @@ function handleTvData(d) {
   } else if (d.type === "turn") {
     $("tvTurnName").textContent = d.name || "—";
     $("tvTurnInfo").classList.remove("hidden");
+    $("tvHeroStage").classList.add("hidden");
     exitTvCompare();
   } else if (d.type === "playerImage" && d.player) {
     showTvCompare(d.original, d.player, d.score, d.name);
