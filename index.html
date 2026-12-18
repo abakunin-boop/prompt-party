@@ -633,7 +633,8 @@ function renderRound() {
     }
   });
 
-  $("tvForbidden").textContent = forbidden.length ? "🚫 Нельзя говорить: " + forbidden.join(", ") : "";
+  const tvForbiddenText = forbidden.length ? "🚫 Нельзя говорить: " + forbidden.join(", ") : "";
+  if (gameStarted) $("tvForbidden").textContent = tvForbiddenText;
   const tvImg = $("tvImg");
   const tvLoading = $("tvImgLoading");
   tvLoading.classList.remove("hidden");
@@ -911,6 +912,31 @@ function ensurePlayerTvImage(prompt, seed, imgEl) {
       loadImg(imageUrl(prompt, seed), 120000).then(u => { if (u) imgEl.src = u; });
     });
   });
+}
+
+function compressDataUrl(dataUrl, maxSide, quality) {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+        const c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(img.width * scale));
+        c.height = Math.max(1, Math.round(img.height * scale));
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL("image/jpeg", quality));
+      } catch { resolve(null); }
+    };
+    img.onerror = () => resolve(null);
+    img.src = dataUrl;
+  });
+}
+
+async function tvPlayerPayload(url) {
+  if (!url) return null;
+  if (url.indexOf("data:") !== 0) return url;
+  const small = await compressDataUrl(url, 512, 0.72);
+  return small || url;
 }
 
 async function visionJudge(round, playerUrl) {
@@ -1312,7 +1338,8 @@ function updateTurnScores() {
   parts.push("итог: " + turnFinalScore());
   $("pAttemptInfo").innerHTML = parts.join(" · ") + (turnPlayerName ? " · " + escapeHtml(turnPlayerName) : "");
   if (gameStarted && turnPlayerUrl && currentRound) {
-    sendTv({ type: "playerImage", original: currentRound.url, player: (turnPlayerUrl.indexOf("data:") === 0 ? null : turnPlayerUrl), prompt: turnPlayerPrompt, seed: turnPlayerSeed, score: turnJudgeScore, hostScore: turnHostScore, name: turnPlayerName, text: turnGuessText });
+    const url = turnPlayerUrl, roundUrl = currentRound.url;
+    tvPlayerPayload(url).then(p => sendTv({ type: "playerImage", original: roundUrl, player: p, prompt: turnPlayerPrompt, seed: turnPlayerSeed, score: turnJudgeScore, hostScore: turnHostScore, name: turnPlayerName, text: turnGuessText }));
   }
 }
 
@@ -1386,7 +1413,9 @@ async function partyJudge() {
   $("hostScoreBox").classList.remove("hidden");
   $("hostScoreInput").value = "";
   $("nextTurnBtn").textContent = turnIdx === players.length - 1 ? "Следующий раунд →" : "Следующий игрок →";
-  if (gameStarted) sendTv({ type: "playerImage", original: r.url, player: finalUrl, prompt: turnPlayerPrompt, seed: turnPlayerSeed, score: null, hostScore: null, name: player, text: guess });
+  if (gameStarted) {
+    tvPlayerPayload(finalUrl).then(p => sendTv({ type: "playerImage", original: r.url, player: p, prompt: turnPlayerPrompt, seed: turnPlayerSeed, score: null, hostScore: null, name: player, text: guess }));
+  }
 
   judgeStatusHandler = t => { if (token === partyJudgeToken) $("pAttemptInfo").textContent = "🤖 " + t; };
   $("pAttemptInfo").textContent = "🤖 судья смотрит картинки…";
@@ -1576,6 +1605,7 @@ function handleTvData(d) {
     $("tvHeroStage").classList.remove("hidden");
     $("tvStageSingle").classList.add("hidden");
     $("tvWaitingNote").classList.remove("hidden");
+    $("tvForbidden").textContent = "";
   } else if (d.type === "round") {
     if (d.cf && d.cf !== getWorkerUrl()) localStorage.setItem(CF_WORKER_STORAGE, d.cf);
     $("tvWaitingNote").classList.add("hidden");
@@ -1590,6 +1620,8 @@ function handleTvData(d) {
         ? { index: d.index, bonus: true, poolIndex: d.poolIndex, seed: d.seed, title: "Случайный раунд", prompt: d.prompt, ru: d.ru || [] }
         : { index: d.index, bonus: false, title: d.title, prompt: d.prompt, ru: d.ru || [] };
       applyRound(currentRound);
+      const forb = getForbidden(currentRound);
+      $("tvForbidden").textContent = forb.length ? "🚫 Нельзя говорить: " + forb.join(", ") : "";
     }
   } else if (d.type === "turn") {
     $("tvTurnName").textContent = d.name || "—";
