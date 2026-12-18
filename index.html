@@ -171,6 +171,7 @@
   .tv-reveal .rv-label { display: block; font-size: 2.6vmin; color: var(--muted); font-weight: 500; margin-bottom: 1vmin; }
   .tv-hint { text-align: center; color: var(--muted); font-size: 2.4vmin; }
   .tv-banner { text-align: center; color: var(--gold); font-size: 3vmin; font-weight: 700; }
+  .tv-player-text { text-align: center; color: var(--muted); font-size: 2.6vmin; font-style: italic; max-height: 14vh; overflow-y: auto; padding: 0 4vmin; line-height: 1.4; }
   .tv-turn { text-align: center; font-size: 4vmin; font-weight: 800; }
   .tv-turn span { color: var(--gold); }
 
@@ -461,6 +462,7 @@
     </div>
   </div>
   <div class="tv-banner hidden" id="tvScore"></div>
+  <div class="tv-player-text hidden" id="tvPlayerText"></div>
   <div class="tv-forbidden" id="tvForbidden"></div>
   <div class="tv-hint" id="tvBusStatus"></div>
   <div class="tv-hint"><span id="tvPairCode"></span> · Игроки отвечают голосом на телефоне ведущего (▶ Играть → «📱 Этот экран — телефон»)</div>
@@ -1120,7 +1122,7 @@ async function partyJudge() {
   $("hostScoreBox").classList.remove("hidden");
   $("hostScoreInput").value = "";
   $("nextTurnBtn").textContent = turnIdx === players.length - 1 ? "Следующий раунд →" : "Следующий игрок →";
-  if (gameStarted) sendTv({ type: "playerImage", original: r.url, player: okUrl, score: null, name: player });
+  if (gameStarted) sendTv({ type: "playerImage", original: r.url, player: okUrl, score: null, name: player, text: guess });
 
   const data = await judgeAttemptScore(r, guess, okUrl, null);
   if (token !== partyJudgeToken || partyHostScoreSet) return;
@@ -1132,7 +1134,7 @@ async function partyJudge() {
   $("pJudgeComment").textContent = data.comment || "";
   fillTags("pMatchedRow", data.matched, "hit");
   fillTags("pMissedRow", data.missed, "miss");
-  if (gameStarted) sendTv({ type: "playerImage", original: r.url, player: okUrl, score: score, name: player });
+  if (gameStarted) sendTv({ type: "playerImage", original: r.url, player: okUrl, score: score, name: player, text: guess });
 }
 
 function changeRound(setter) {
@@ -1259,12 +1261,18 @@ let tvCode = Math.floor(1000 + Math.random() * 9000);
 let phoneVia = null;
 let connectedCode = null;
 
-function showTvCompare(originalUrl, playerUrl, score, name) {
+function showTvCompare(originalUrl, playerUrl, score, name, text) {
   $("tvOriginalImg").src = originalUrl;
   $("tvPlayerImg").src = playerUrl;
   $("tvCompareLabel").textContent = name ? name : "Версия игрока";
   $("tvScore").textContent = "Похожесть: " + (score != null ? Math.round(score) : "?") + "/100";
   $("tvScore").classList.remove("hidden");
+  if (text) {
+    $("tvPlayerText").textContent = "«" + text + "»";
+    $("tvPlayerText").classList.remove("hidden");
+  } else {
+    $("tvPlayerText").classList.add("hidden");
+  }
   $("tvTurnInfo").classList.add("hidden");
   $("tvCompare").classList.remove("hidden");
   $("tvStageSingle").classList.add("hidden");
@@ -1272,6 +1280,7 @@ function showTvCompare(originalUrl, playerUrl, score, name) {
 function exitTvCompare() {
   $("tvCompare").classList.add("hidden");
   $("tvScore").classList.add("hidden");
+  $("tvPlayerText").classList.add("hidden");
   $("tvStageSingle").classList.remove("hidden");
 }
 function handleTvData(d) {
@@ -1304,7 +1313,7 @@ function handleTvData(d) {
     $("tvHeroStage").classList.add("hidden");
     exitTvCompare();
   } else if (d.type === "playerImage" && d.player) {
-    showTvCompare(d.original, d.player, d.score, d.name);
+    showTvCompare(d.original, d.player, d.score, d.name, d.text);
   }
 }
 function initTvPeer() {
@@ -1522,7 +1531,7 @@ $("hostScoreBtn").onclick = () => {
   animateScore($("pScoreNum"), v);
   $("pAttemptInfo").innerHTML = "оценка ведущего · из 100 · " + escapeHtml(player);
   $("hostScoreBox").classList.add("hidden");
-  if (gameStarted) sendTv({ type: "playerImage", original: currentRound.url, player: $("pPlayerImg").src, score: v, name: player });
+  if (gameStarted) sendTv({ type: "playerImage", original: currentRound.url, player: $("pPlayerImg").src, score: v, name: player, text: $("partyTranscript").value.trim() });
 };
 $("nextTurnBtn").onclick = nextTurn;
 $("clearPartyBtn").onclick = () => {
