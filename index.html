@@ -1643,7 +1643,9 @@ function handleTvData(d) {
     $("tvStageSingle").classList.remove("hidden");
     exitTvCompare();
     if (d.free) {
-      applyRound({ index: 0, bonus: false, free: true, seed: d.seed, title: d.title || "Свободный раунд", prompt: d.prompt, ru: d.ru || [] });
+      const rr = { index: 0, bonus: false, free: true, seed: d.seed, title: d.title || "Свободный раунд", prompt: d.prompt, ru: d.ru || [] };
+      if (d.img) rr.imgSrc = d.img;
+      applyRound(rr);
     } else {
       currentRound = d.bonus
         ? { index: d.index, bonus: true, poolIndex: d.poolIndex, seed: d.seed, title: "Случайный раунд", prompt: d.prompt, ru: d.ru || [] }
@@ -1813,10 +1815,11 @@ function newVariant() {
   if (activeView === "party") sendTvRound();
 }
 
-function sendTvRound() {
+async function sendTvRound() {
   if (!gameStarted) return;
   const r = currentRound;
-  sendTv({ type: "round", index: r.index, bonus: r.bonus, free: r.free, seed: r.seed, poolIndex: r.poolIndex, title: r.title, prompt: r.prompt, ru: r.ru, cf: getWorkerList() });
+  const img = r.imgSrc ? await tvPlayerPayload(r.imgSrc) : null;
+  sendTv({ type: "round", index: r.index, bonus: r.bonus, free: r.free, seed: r.seed, poolIndex: r.poolIndex, title: r.title, prompt: r.prompt, ru: r.ru, img, cf: getWorkerList() });
 }
 
 $("judgeBtn").onclick = judgeGuess;
@@ -1859,9 +1862,14 @@ $("variantBtn").onclick = newVariant;
 $("partyFreeBtn").onclick = () => {
   const text = prompt("Свободный раунд: придумайте секретный промпт (можно по-русски).\nИгроки увидят только картинку, промпт останется у вас.", "");
   if (!text || !text.trim()) return;
-  applyRound(makeFreeRound(text.trim().slice(0, 300)));
+  const r = makeFreeRound(text.trim().slice(0, 300));
+  applyRound(r);
   renderPartyRound();
-  if (gameStarted) sendTvRound();
+  if (gameStarted) {
+    sendTvRound();
+    ensureRoundImage(r).then(() => sendTvRound());
+    setTimeout(() => sendTvRound(), 2500);
+  }
 };
 $("tvConnectBtn").onclick = connectTv;
 $("tvCodeInput").addEventListener("keydown", e => { if (e.key === "Enter") connectTv(); });
