@@ -147,6 +147,9 @@
   .player-img-wrap img { width: 100%; border-radius: 12px; margin-top: 12px; display: block; }
   .img-caption { font-size: 12px; color: var(--muted); margin-top: 4px; }
   .tv-forbidden { text-align: center; color: var(--bad); font-size: 3.4vmin; font-weight: 700; }
+  .tv-wait { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vmin; font-family: 'Lobster', cursive; font-size: 7vmin; font-weight: 400; color: var(--good); text-align: center; }
+  .tv-wait span { font-family: -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 3.2vmin; font-weight: 600; color: var(--muted); }
+  .pair-code { font-family: 'Lobster', cursive; font-size: 64px; text-align: center; color: var(--gold); letter-spacing: 6px; padding: 6px 0 2px; }
 
   /* ---------- TV mode ---------- */
   body.tv { background: #05060c; }
@@ -191,10 +194,33 @@
 
 <div class="app" id="menuApp">
   <img class="hero" src="assets/hero.jpg" alt="Новый год в Колупаевке — медведи у ёлок">
-  <button class="btn big menu-btn party" id="menuPartyBtn">🎉 Компания</button>
-  <button class="btn big menu-btn free" id="menuFreeBtn">✏️ Свободный режим</button>
+  <button class="btn big menu-btn party" id="playBtn">▶ Играть</button>
   <button class="btn big menu-btn help" id="menuHelpBtn">❓ Как играть</button>
   <button class="btn ghost" id="menuSoloBtn" style="margin-top:8px;">🎮 Одиночная игра (для себя)</button>
+</div>
+
+<div class="app hidden" id="pairApp">
+  <header class="app-header">
+    <button class="btn ghost" id="pairBackBtn">← Меню</button>
+    <div class="logo">🔗 Синхронизация</div>
+    <div class="header-btns">
+      <button class="btn ghost" id="pairHelpBtn" title="Как играть">❓</button>
+    </div>
+  </header>
+
+  <div class="card">
+    <div class="pair-code" id="pairCode">····</div>
+    <div class="note" id="pairCodeNote">Это код этой страницы. Откройте игру на телевизоре, нажмите «▶ Играть» — там появится такой же код. На телефоне введите его ниже.</div>
+  </div>
+
+  <div class="card">
+    <div class="round-title"><b>Вы на телефоне?</b> Введите 4 цифры с экрана телевизора:</div>
+    <div style="display:flex; gap:8px;">
+      <input id="tvCodeInput" placeholder="Код ТВ" inputmode="numeric" maxlength="4">
+      <button class="btn" id="tvConnectBtn">🔗 Подключить</button>
+    </div>
+    <div class="mic-hint" id="tvConnStatus" style="margin-top:6px;">После подключения откроется настройка партии</div>
+  </div>
 </div>
 
 <div class="app hidden" id="phoneApp">
@@ -229,6 +255,7 @@
       <img id="roundImg" alt="Картинка раунда" class="hidden">
     </div>
     <button class="btn ghost" id="reloadImgBtn" style="margin-top:10px" hidden>🔄 Перезагрузить картинку</button>
+    <button class="btn ghost" id="variantBtn" style="margin-top:10px">🔀 Другая картинка для этого раунда</button>
   </div>
 
   <div class="card">
@@ -273,6 +300,7 @@
     <button class="btn ghost" id="partyBackBtn">← Меню</button>
     <div class="logo">🎉 Компания</div>
     <div class="header-btns">
+      <button class="btn ghost" id="partyPairBtn" title="Синхронизация с ТВ">🔗</button>
       <button class="btn ghost" id="partyHelpBtn" title="Как играть">❓</button>
       <button class="btn ghost" id="partySettingsBtn" title="API-ключ судьи">⚙️</button>
       <button class="btn ghost" id="partyTvBtn">📺 ТВ</button>
@@ -293,18 +321,14 @@
     <div class="rn-label" id="partyRoundLabel"></div>
     <button class="btn secondary" id="partyNextBtn">→</button>
     <button class="btn secondary" id="partyBonusBtn" title="Случайный раунд">🎲</button>
+    <button class="btn secondary" id="partyVariantBtn" title="Другая картинка для этого раунда">🔀</button>
     <button class="btn secondary" id="partyFreeBtn" title="Свободный раунд: свой секретный промпт">✏️</button>
   </div>
 
-  <div class="card">
-    <div class="round-title"><b>Связь с телевизором</b> — введите 4 цифры с экрана ТВ</div>
-    <div style="display:flex; gap:8px;">
-      <input id="tvCodeInput" placeholder="Код ТВ" inputmode="numeric" maxlength="4">
-      <button class="btn" id="tvConnectBtn">🔗 Подключить</button>
-    </div>
-    <div class="mic-hint" id="tvConnStatus" style="margin-top:6px;">После подключения раунды и картинки игроков будут сами появляться на ТВ</div>
-  </div>
+  <button class="btn big menu-btn party" id="startGameBtn">▶ Начать игру</button>
+  <div class="note" id="setupNote" style="margin-bottom:14px;">Настройте игроков и раунд — картинка появится на телевизоре после «Начать игру». Кнопка 🔗 в шапке — повторная синхронизация с ТВ.</div>
 
+  <div class="hidden" id="gameArea">
   <div class="card">
     <div class="round-title">Картинка — на телевизоре. Телефон только слушает:</div>
     <div class="mic-hint" id="partyForbidden" style="margin-bottom:4px;"></div>
@@ -340,17 +364,17 @@
     <div id="partyLeaderboard"></div>
     <button class="btn ghost" id="clearPartyBtn" style="margin-top:10px;">Сбросить результаты партии</button>
   </div>
+  </div>
 </div>
 
 <div class="modal-backdrop hidden" id="helpModal">
   <div class="modal">
     <div class="modal-title">Как играть 🎄</div>
-    <h4>Подготовка (5 минут)</h4>
+    <h4>Подготовка (3 шага)</h4>
     <ol>
-      <li><b>Телевизор:</b> откройте игру, нажмите 📺 ТВ — картинка на весь экран, внизу появится <b>код ТВ</b> (4 цифры).</li>
-      <li><b>Телефон ведущего:</b> та же ссылка → 🎉 Компания → добавьте имена игроков.</li>
-      <li>На телефоне введите код ТВ и нажмите 🔗 Подключить — теперь раунды и картинки игроков сами появляются на экране.</li>
-      <li>Совет: нажмите ⚙️ и вставьте бесплатный API-ключ Pollinations — судья будет отвечать без пауз.</li>
+      <li><b>Телевизор:</b> откройте игру и нажмите <b>▶ Играть</b> — на экране появится <b>код</b> (4 цифры).</li>
+      <li><b>Телефон ведущего:</b> та же ссылка → <b>▶ Играть</b> → введите код с ТВ → 🔗 Подключить.</li>
+      <li>На телефоне: добавьте <b>имена игроков</b>, при желании выберите раунд (🎲 случайный, ✏️ свой промпт, 🔀 другая картинка) и нажмите <b>▶ Начать игру</b> — картинка появится на ТВ.</li>
     </ol>
     <h4>Ход игры (по очереди)</h4>
     <ol>
@@ -386,6 +410,9 @@
       <button class="btn" id="tvNextBtn">Следующий раунд →</button>
       <button class="btn secondary" id="tvExitBtn">✕ Выйти</button>
     </div>
+  </div>
+  <div class="tv-stage hidden" id="tvWait">
+    <div class="tv-wait">✓ Синхронизировано!<span>Нажмите «▶ Начать игру» на телефоне ведущего</span></div>
   </div>
   <div class="tv-stage" id="tvStageSingle">
     <div class="img-wrap">
@@ -453,7 +480,22 @@ function saveScores() {
 
 function imageUrl(prompt, seed) {
   return "https://image.pollinations.ai/prompt/" + encodeURIComponent(prompt) +
-    "?width=1024&height=1024&seed=" + seed + "&nologo=true&model=flux";
+    "?width=768&height=768&seed=" + seed + "&nologo=true&model=flux";
+}
+
+let imgChain = Promise.resolve();
+let imgToken = 0;
+function queueImageLoad(img, url, timeoutMs) {
+  const myToken = ++imgToken;
+  const task = imgChain.then(() => new Promise(resolve => {
+    if (myToken !== imgToken) { resolve(false); return; }
+    const t = setTimeout(() => resolve(false), timeoutMs || 90000);
+    img.onload = () => { clearTimeout(t); resolve(true); };
+    img.onerror = () => { clearTimeout(t); resolve(false); };
+    img.src = url;
+  })).then(ok => new Promise(r => setTimeout(() => r(ok), 700)));
+  imgChain = task.catch(() => {});
+  return task.then(ok => ok && myToken === imgToken);
 }
 
 function roundSeed(r) {
@@ -528,12 +570,15 @@ function renderRound() {
   loading.classList.remove("hidden");
   loading.querySelector("div:last-child").innerHTML = "ИИ рисует картинку…<br>это займёт 5–20 секунд";
   img.classList.add("hidden");
-  img.onload = () => { img.classList.remove("hidden"); loading.classList.add("hidden"); };
-  img.onerror = () => {
-    loading.innerHTML = '<div class="img-error">Не удалось загрузить картинку 😿<br>Проверьте интернет и попробуйте ещё раз</div>';
-    $("reloadImgBtn").hidden = false;
-  };
-  img.src = r.url;
+  queueImageLoad(img, r.url).then(ok => {
+    if (ok) {
+      img.classList.remove("hidden");
+      loading.classList.add("hidden");
+    } else if (imgToken && !img.complete) {
+      loading.innerHTML = '<div class="img-error">Генератор занят — подождите пару секунд и нажмите перезагрузить 🔄</div>';
+      $("reloadImgBtn").hidden = false;
+    }
+  });
 
   $("tvRound").innerHTML = r.free ? "Раунд <span>🎨</span> — " + r.title : ((r.bonus ? "Раунд <span>🎲</span>" : "Раунд <span>" + (r.index + 1) + "</span>/" + ROUND_COUNT) + " — " + r.title);
   $("tvForbidden").textContent = forbidden.length ? "🚫 Нельзя говорить: " + forbidden.join(", ") : "";
@@ -543,9 +588,14 @@ function renderRound() {
   const tvLoading = $("tvImgLoading");
   tvLoading.classList.remove("hidden");
   tvImg.classList.add("hidden");
-  tvImg.onload = () => { tvImg.classList.remove("hidden"); tvLoading.classList.add("hidden"); };
-  tvImg.onerror = () => { tvLoading.innerHTML = '<div class="img-error">Ошибка загрузки картинки</div>'; };
-  if (tvImg.src !== r.url) tvImg.src = r.url;
+  queueImageLoad(tvImg, r.url).then(ok => {
+    if (ok) {
+      tvImg.classList.remove("hidden");
+      tvLoading.classList.add("hidden");
+    } else {
+      tvLoading.innerHTML = '<div class="img-error">Генератор занят — нажмите «Следующий раунд» ещё раз через пару секунд</div>';
+    }
+  });
 
   renderHistory();
 }
@@ -844,6 +894,7 @@ let players = loadJson(PLAYERS_KEY, []);
 let partyScores = loadJson(PARTY_KEY, {});
 let turnIdx = 0;
 let activeView = "menu";
+let gameStarted = false;
 
 function loadJson(key, fallback) {
   try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch { return fallback; }
@@ -860,8 +911,10 @@ function escapeHtml(s) {
 function showView(name) {
   activeView = name;
   $("menuApp").classList.toggle("hidden", name !== "menu");
+  $("pairApp").classList.toggle("hidden", name !== "pair");
   $("phoneApp").classList.toggle("hidden", name !== "phone");
   $("partyApp").classList.toggle("hidden", name !== "party");
+  if (name === "pair") initTvPeer();
   if (name === "party") renderPartyRound();
 }
 
@@ -984,7 +1037,7 @@ async function partyJudge() {
   } else {
     $("pPlayerImgWrap").classList.add("hidden");
   }
-  sendTv({ type: "playerImage", original: r.url, player: res.playerUrl, score: score, name: player });
+  if (gameStarted) sendTv({ type: "playerImage", original: r.url, player: res.playerUrl, score: score, name: player });
   renderLeaderboard();
   $("nextTurnBtn").classList.remove("hidden");
 }
@@ -1084,6 +1137,7 @@ function resetTimer(seconds) {
 
 function enterTv() {
   $("menuApp").classList.add("hidden");
+  $("pairApp").classList.add("hidden");
   $("phoneApp").classList.add("hidden");
   $("partyApp").classList.add("hidden");
   $("tvScreen").classList.remove("hidden");
@@ -1091,6 +1145,8 @@ function enterTv() {
   if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
   resetTimer(90);
   initTvPeer();
+  $("tvWait").classList.toggle("hidden", gameStarted);
+  $("tvStageSingle").classList.toggle("hidden", !gameStarted);
 }
 function exitTv() {
   $("tvScreen").classList.add("hidden");
@@ -1100,6 +1156,8 @@ function exitTv() {
   if (activeView === "party") {
     $("partyApp").classList.remove("hidden");
     renderPartyRound();
+  } else if (activeView === "pair") {
+    $("pairApp").classList.remove("hidden");
   } else if (activeView === "phone") {
     $("phoneApp").classList.remove("hidden");
   } else {
@@ -1124,12 +1182,21 @@ function exitTvCompare() {
 }
 function handleTvData(d) {
   if (!d || !d.type) return;
-  if (d.type === "round") {
+  if (d.type === "synced") {
+    enterTv();
+  } else if (d.type === "round") {
+    $("tvWait").classList.add("hidden");
+    $("tvStageSingle").classList.remove("hidden");
     exitTvCompare();
     if (d.free) {
       applyRound({ index: 0, bonus: false, free: true, seed: d.seed, title: d.title || "Свободный раунд", prompt: d.prompt, ru: d.ru || [] });
     } else {
       setRound(d.index, d.bonus);
+      if (d.seed != null && d.seed !== currentRound.seed) {
+        currentRound.seed = d.seed;
+        currentRound.url = imageUrl(currentRound.prompt, currentRound.seed);
+        renderRound();
+      }
     }
     resetTimer(90);
   } else if (d.type === "playerImage" && d.player) {
@@ -1139,19 +1206,31 @@ function handleTvData(d) {
   }
 }
 function initTvPeer() {
-  if (typeof Peer === "undefined") { $("tvPairCode").textContent = "Синхронизация с пультом недоступна"; return; }
+  if (typeof Peer === "undefined") {
+    $("tvPairCode").textContent = "Синхронизация с пультом недоступна";
+    $("pairCode").textContent = "—";
+    $("pairCodeNote").textContent = "Библиотека синхронизации не загрузилась — проверьте интернет и обновите страницу.";
+    return;
+  }
   if (tvPeer) return;
   const id = "kolupaevka-tv-" + Math.floor(1000 + Math.random() * 9000);
   try {
     tvPeer = new Peer(id);
-    tvPeer.on("open", () => { $("tvPairCode").textContent = "Код ТВ: " + id.slice(-4); });
+    tvPeer.on("open", () => {
+      const codeText = "Код ТВ: " + id.slice(-4);
+      $("tvPairCode").textContent = codeText;
+      $("pairCode").textContent = id.slice(-4);
+    });
     tvPeer.on("connection", conn => {
       conn.on("data", handleTvData);
       conn.on("close", () => { $("tvPairCode").textContent = "Пульт отключился · код ТВ: " + id.slice(-4); });
     });
-    tvPeer.on("error", () => { $("tvPairCode").textContent = "Синхронизация с пультом недоступна"; });
+    tvPeer.on("error", () => {
+      $("tvPairCode").textContent = "Синхронизация с пультом недоступна";
+      $("pairCode").textContent = "—";
+    });
   } catch {
-    $("tvPairCode").textContent = "Синхронизация с пультом недоступна";
+    $("pairCode").textContent = "—";
   }
 }
 
@@ -1165,8 +1244,11 @@ function connectTv() {
     phonePeer.on("open", () => {
       phoneConn = phonePeer.connect("kolupaevka-tv-" + code);
       phoneConn.on("open", () => {
-        $("tvConnStatus").textContent = "🔗 ТВ подключён — раунды и картинки уходят на экран автоматически";
-        sendTvRound();
+        $("tvConnStatus").textContent = "🔗 ТВ подключён! Открываем настройку партии…";
+        sendTv({ type: "synced" });
+        setTimeout(() => {
+          if (phoneConn && phoneConn.open) showView("party");
+        }, 900);
       });
       phoneConn.on("close", () => { phoneConn = null; $("tvConnStatus").textContent = "ТВ отключился — подключитесь снова"; });
     });
@@ -1183,8 +1265,17 @@ function sendTv(msg) {
     try { phoneConn.send(msg); } catch {}
   }
 }
+function newVariant() {
+  currentRound.seed = Math.floor(Math.random() * 999999);
+  currentRound.url = imageUrl(currentRound.prompt, currentRound.seed);
+  renderRound();
+  if (activeView === "party") sendTvRound();
+}
+
 function sendTvRound() {
-  sendTv({ type: "round", index: currentRound.index, bonus: currentRound.bonus });
+  if (!gameStarted) return;
+  const r = currentRound;
+  sendTv({ type: "round", index: r.index, bonus: r.bonus, free: r.free, seed: r.seed, title: r.title, prompt: r.prompt, ru: r.ru });
 }
 
 $("judgeBtn").onclick = judgeGuess;
@@ -1192,8 +1283,20 @@ $("tvBtn").onclick = enterTv;
 $("tvExitBtn").onclick = exitTv;
 $("partyBtn").onclick = () => showView("party");
 $("soloBackBtn").onclick = () => showView("menu");
-$("menuPartyBtn").onclick = () => showView("party");
-$("menuFreeBtn").onclick = () => { showView("party"); $("partyFreeBtn").click(); };
+$("playBtn").onclick = () => showView("pair");
+$("pairBackBtn").onclick = () => showView("menu");
+$("pairHelpBtn").onclick = () => $("helpModal").classList.remove("hidden");
+$("partyPairBtn").onclick = () => showView("pair");
+$("startGameBtn").onclick = () => {
+  if (!players.length) { alert("Сначала добавьте игроков"); return; }
+  gameStarted = true;
+  $("startGameBtn").classList.add("hidden");
+  $("setupNote").classList.add("hidden");
+  $("gameArea").classList.remove("hidden");
+  setRound(0, false);
+  renderPartyRound();
+  sendTvRound();
+};
 $("menuHelpBtn").onclick = () => $("helpModal").classList.remove("hidden");
 $("menuSoloBtn").onclick = () => showView("phone");
 $("helpBtn").onclick = () => $("helpModal").classList.remove("hidden");
@@ -1209,12 +1312,14 @@ $("playerNameInput").addEventListener("keydown", e => { if (e.key === "Enter") a
 $("partyPrevBtn").onclick = () => { setRound(currentRound.bonus ? ROUND_COUNT - 1 : (currentRound.index + ROUND_COUNT - 1) % ROUND_COUNT, false); renderPartyRound(); sendTvRound(); };
 $("partyNextBtn").onclick = () => { setRound(currentRound.bonus ? 0 : (currentRound.index + 1) % ROUND_COUNT, false); renderPartyRound(); sendTvRound(); };
 $("partyBonusBtn").onclick = () => { setRound(0, true); renderPartyRound(); sendTvRound(); };
+$("partyVariantBtn").onclick = newVariant;
+$("variantBtn").onclick = newVariant;
 $("partyFreeBtn").onclick = () => {
   const text = prompt("Свободный раунд: придумайте секретный промпт (можно по-русски).\nИгроки увидят только картинку, промпт останется у вас.", "");
   if (!text || !text.trim()) return;
   applyRound(makeFreeRound(text.trim().slice(0, 300)));
   renderPartyRound();
-  sendTv({ type: "round", free: true, title: currentRound.title, prompt: currentRound.prompt, seed: currentRound.seed, ru: currentRound.ru });
+  if (gameStarted) sendTvRound();
 };
 $("tvConnectBtn").onclick = connectTv;
 $("tvCodeInput").addEventListener("keydown", e => { if (e.key === "Enter") connectTv(); });
