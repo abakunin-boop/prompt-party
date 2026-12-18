@@ -195,11 +195,23 @@
 <body>
 
 <div class="app" id="menuApp">
-  <button class="btn big menu-btn tv" id="tvMenuBtn">📺 Телевизор</button>
-  <button class="btn big menu-btn party" id="phoneMenuBtn">📱 Телефон</button>
+  <img class="hero" src="assets/hero.jpg" alt="Новый год в Колупаевке — медведи у ёлок">
+  <button class="btn big menu-btn party" id="playBtn">▶ Играть</button>
   <button class="btn big menu-btn help" id="menuHelpBtn">❓ Как играть</button>
   <button class="btn ghost" id="menuSoloBtn" style="margin-top:8px;">🎮 Одиночная игра (для себя)</button>
-  <img class="hero" src="assets/hero.jpg" alt="Новый год в Колупаевке — медведи у ёлок" style="margin-top:14px;">
+</div>
+
+<div class="app hidden" id="chooseApp">
+  <header class="app-header">
+    <button class="btn ghost" id="chooseBackBtn">← Меню</button>
+    <div class="logo">Кто где играет?</div>
+    <div class="header-btns">
+      <button class="btn ghost" id="chooseHelpBtn" title="Как играть">❓</button>
+    </div>
+  </header>
+  <button class="btn big menu-btn tv" id="chooseTvBtn">📺 Этот экран — телевизор</button>
+  <button class="btn big menu-btn party" id="choosePhoneBtn">📱 Этот экран — телефон</button>
+  <div class="note">На телевизоре появится код (4 цифры). На телефоне введите его и подключитесь — дальше всё синхронизируется само.</div>
 </div>
 
 <div class="app hidden" id="pairApp">
@@ -213,7 +225,7 @@
 
   <div class="card">
     <div class="pair-code" id="pairCode">····</div>
-    <div class="note" id="pairCodeNote">Это код этой страницы. Откройте игру на телевизоре, нажмите «📺 Телевизор» — там появится такой же код. На телефоне введите его ниже.</div>
+    <div class="note" id="pairCodeNote">Это код этой страницы. На телевизоре нажмите «▶ Играть» → «📺 Этот экран — телевизор» — там появится такой же код. Введите его ниже.</div>
   </div>
 
   <div class="card">
@@ -395,31 +407,22 @@
 <div class="modal-backdrop hidden" id="helpModal">
   <div class="modal">
     <div class="modal-title">Как играть 🎄</div>
-    <h4>Подготовка (3 шага)</h4>
+    <h4>Подключение — 3 шага</h4>
     <ol>
-      <li><b>Телевизор:</b> откройте игру и нажмите <b>📺 Телевизор</b> — на экране появится <b>код</b> (4 цифры).</li>
-      <li><b>Телефон ведущего:</b> та же ссылка → <b>📱 Телефон</b> → введите код с ТВ → 🔗 Подключить.</li>
-      <li>На телефоне: добавьте <b>имена игроков</b>, при желании выберите раунд (🎲 случайный, ✏️ свой промпт, 🔀 другая картинка) и нажмите <b>▶ Играть</b> — картинка появится на ТВ и на телефоне ведущего.</li>
+      <li>На ТВ и телефоне откройте игру → <b>▶ Играть</b> → выберите, где вы: <b>📺 телевизор</b> или <b>📱 телефон</b>.</li>
+      <li>На ТВ появится <b>код</b> (4 цифры) — введите его на телефоне → 🔗 Подключить.</li>
+      <li>На телефоне добавьте <b>имена игроков</b> → <b>▶ Играть</b> — картинка появится на ТВ и на телефоне.</li>
     </ol>
-    <h4>Ход игры (по очереди)</h4>
+    <h4>Ход игры — по очереди</h4>
     <ol>
-      <li>На ТВ — картинка раунда и 🚫 <b>запрещённые слова</b> (самые очевидные).</li>
-      <li>Ведущий жмёт 🎤, игрок <b>говорит описание</b> картинки — речь превращается в текст (Chrome), можно подправить руками.</li>
-      <li>«Отправить»: если сказано запрещённое слово — ответ не принимается, переформулируйте.</li>
-      <li>ИИ <b>рисует картинку по описанию игрока</b>, судья сравнивает её с оригиналом и ставит 0–100.</li>
-      <li>На ТВ — две картинки рядом: оригинал и версия игрока. На телефоне — кнопка «Следующий игрок →», а после последнего игрока — «Следующий раунд →».</li>
+      <li>Игрок описывает картинку голосом 🎤 (или текстом) на телефоне — <b>без запрещённых слов 🚫</b>.</li>
+      <li><b>Отправить</b> → ИИ рисует по описанию, судья ставит 0–100.</li>
+      <li>На ТВ — сравнение двух картинок. На телефоне — «Следующий игрок →», после последнего игрока — «Следующий раунд →».</li>
     </ol>
-    <h4>Режимы раундов</h4>
+    <h4>Кнопки ведущего</h4>
     <ul>
-      <li><b>1–10</b> — тематические раунды.</li>
-      <li><b>🎲</b> — случайный раунд из запасной коллекции.</li>
-      <li><b>✏️ Свободный</b> — ведущий сам придумывает секретный промпт (можно по-русски), ИИ рисует по нему, запрещённые слова подберутся автоматически. Игроки видят только картинку.</li>
-    </ul>
-    <h4>Если что-то не работает</h4>
-    <ul>
-      <li>Судья недоступен? Включится офлайн-оценка по ключевым словам — игра не прервётся.</li>
-      <li>Голосовой ввод лучше всего работает в Chrome (Android/ПК); в iPhone — только текстом.</li>
-      <li>После 10 раундов — таблица результатов с 🥇🥈🥉 на пульте.</li>
+      <li><b>← →</b> сменить раунд · <b>🎲</b> случайный · <b>🔀</b> другая картинка · <b>✏️</b> свой секретный промпт.</li>
+      <li>Голос лучше всего работает в Chrome. Если судья недоступен — включится офлайн-оценка, игра не прервётся.</li>
     </ul>
     <button class="btn big" id="helpCloseBtn" style="margin-top:14px;">Понятно, играем!</button>
   </div>
@@ -456,7 +459,7 @@
   </div>
   <div class="tv-reveal hidden" id="tvReveal"><span class="rv-label">Эталонный промпт</span><span id="tvRevealText"></span></div>
   <div class="tv-forbidden" id="tvForbidden"></div>
-  <div class="tv-hint"><span id="tvPairCode"></span> · Игроки отвечают голосом на телефоне ведущего (кнопка «📱 Телефон»)</div>
+  <div class="tv-hint"><span id="tvPairCode"></span> · Игроки отвечают голосом на телефоне ведущего (▶ Играть → «📱 Этот экран — телефон»)</div>
 </div>
 
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -936,6 +939,7 @@ function escapeHtml(s) {
 function showView(name) {
   activeView = name;
   $("menuApp").classList.toggle("hidden", name !== "menu");
+  $("chooseApp").classList.toggle("hidden", name !== "choose");
   $("pairApp").classList.toggle("hidden", name !== "pair");
   $("phoneApp").classList.toggle("hidden", name !== "phone");
   $("partyApp").classList.toggle("hidden", name !== "party");
@@ -1220,6 +1224,8 @@ function exitTv() {
     renderPartyRound();
   } else if (activeView === "pair") {
     $("pairApp").classList.remove("hidden");
+  } else if (activeView === "choose") {
+    $("chooseApp").classList.remove("hidden");
   } else if (activeView === "phone") {
     $("phoneApp").classList.remove("hidden");
   } else {
@@ -1345,8 +1351,11 @@ $("tvBtn").onclick = enterTv;
 $("tvExitBtn").onclick = exitTv;
 $("partyBtn").onclick = () => showView("party");
 $("soloBackBtn").onclick = () => showView("menu");
-$("tvMenuBtn").onclick = enterTv;
-$("phoneMenuBtn").onclick = () => showView("pair");
+$("playBtn").onclick = () => showView("choose");
+$("chooseBackBtn").onclick = () => showView("menu");
+$("chooseHelpBtn").onclick = () => $("helpModal").classList.remove("hidden");
+$("chooseTvBtn").onclick = enterTv;
+$("choosePhoneBtn").onclick = () => showView("pair");
 $("pairBackBtn").onclick = () => showView("menu");
 $("pairHelpBtn").onclick = () => $("helpModal").classList.remove("hidden");
 $("partyPairBtn").onclick = () => showView("pair");
