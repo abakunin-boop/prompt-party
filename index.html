@@ -815,6 +815,24 @@ async function visionJudge(round, playerUrl) {
   }
 }
 
+async function translateGuess(guess) {
+  const judgeKey = getJudgeKey();
+  const headers = Object.assign({ "Content-Type": "application/json" }, judgeKey ? { "Authorization": "Bearer " + judgeKey } : {});
+  const system = 'Переведи описание изображения с русского на английский язык для генератора изображений. Верни СТРОГО валидный JSON без markdown: {"en":"english prompt"}. Переводи точно, ничего не добавляй от себя.';
+  const body = JSON.stringify({ model: "openai-fast", messages: [ { role: "system", content: system }, { role: "user", content: guess } ] });
+  for (let i = 0; i < 2; i++) {
+    try {
+      const res = await fetch("https://text.pollinations.ai/openai", { method: "POST", headers: headers, body: body });
+      if (!res.ok) return null;
+      const json = await res.json();
+      const d = extractJson(json.choices && json.choices[0] && json.choices[0].message ? json.choices[0].message.content : "");
+      if (d && d.en && typeof d.en === "string" && d.en.trim()) return d.en.trim();
+      return null;
+    } catch {}
+  }
+  return null;
+}
+
 async function judgeAttemptScore(round, guess, playerUrl, statusEl) {
   const setStatus = t => { if (statusEl) statusEl.querySelector("div:last-child").textContent = t; };
   let data = null;
@@ -1121,9 +1139,10 @@ async function partyJudge() {
   turnGuessText = guess;
   $("partyJudgeBtn").disabled = true;
   $("partyStatus").classList.remove("hidden");
-  $("partyStatus").querySelector("div:last-child").textContent = "Игрок " + player + ", рисуем по описанию…";
+  $("partyStatus").querySelector("div:last-child").textContent = "Игрок " + player + ", готовим описание для генератора…";
 
-  const playerUrl = imageUrl(guess, Math.floor(Math.random() * 999999));
+  const enPrompt = await translateGuess(guess);
+  const playerUrl = imageUrl(enPrompt || guess, Math.floor(Math.random() * 999999));
   const okUrl = await loadImg(playerUrl, 120000);
 
   $("partyStatus").classList.add("hidden");
@@ -1291,8 +1310,10 @@ function showTvCompare(originalUrl, playerUrl, score, hostScore, name, text) {
   $("tvCompareLabel").textContent = name ? name : "Версия игрока";
   const final = hostScore != null ? hostScore : score;
   if (final != null) {
-    let s = "Похожесть: " + Math.round(final) + "/100";
-    if (hostScore != null && score != null) s += " (🤖 судья: " + Math.round(score) + ")";
+    let s;
+    if (hostScore != null && score != null) s = "✋ ведущий: " + Math.round(hostScore) + "/100 (🤖 судья: " + Math.round(score) + ")";
+    else if (hostScore != null) s = "✋ ведущий: " + Math.round(hostScore) + "/100";
+    else s = "🤖 судья: " + Math.round(final) + "/100";
     $("tvScore").textContent = s;
   } else {
     $("tvScore").textContent = "Ожидание оценки…";
