@@ -520,8 +520,10 @@ function saveScores() {
 }
 
 function imageUrl(prompt, seed) {
-  return "https://image.pollinations.ai/prompt/" + encodeURIComponent(prompt) +
-    "?width=768&height=768&seed=" + seed + "&nologo=true&model=flux";
+  const key = getJudgeKey();
+  const q = "?width=768&height=768&seed=" + seed + "&nologo=true&model=flux";
+  if (key) return "https://gen.pollinations.ai/image/" + encodeURIComponent(prompt) + q + "&key=" + encodeURIComponent(key);
+  return "https://image.pollinations.ai/prompt/" + encodeURIComponent(prompt) + q;
 }
 
 let imgChain = Promise.resolve();
