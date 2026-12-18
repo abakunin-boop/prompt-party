@@ -224,11 +224,6 @@
   </header>
 
   <div class="card">
-    <div class="pair-code" id="pairCode">····</div>
-    <div class="note" id="pairCodeNote">Это код этой страницы. На телевизоре нажмите «▶ Играть» → «📺 Этот экран — телевизор» — там появится такой же код. Введите его ниже.</div>
-  </div>
-
-  <div class="card">
     <div class="round-title"><b>Вы на телефоне?</b> Введите 4 цифры с экрана телевизора:</div>
     <div style="display:flex; gap:8px;">
       <input id="tvCodeInput" placeholder="Код ТВ" inputmode="numeric" maxlength="4">
@@ -1178,7 +1173,6 @@ function enterTv() {
   document.body.classList.add("tv");
   if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
   $("tvWaitCode").textContent = tvCode;
-  $("pairCode").textContent = tvCode;
   startTvBus();
   initTvPeer();
   $("tvWaitingNote").classList.add("hidden");
@@ -1261,10 +1255,8 @@ function handleTvData(d) {
 }
 function initTvPeer() {
   $("tvWaitCode").textContent = tvCode;
-  $("pairCode").textContent = tvCode;
   if (typeof Peer === "undefined") {
     $("tvPairCode").textContent = "Прямой канал недоступен — работает резервный";
-    $("pairCodeNote").textContent = "Библиотека синхронизации не загрузилась — код выше работает через резервный канал.";
     return;
   }
   if (tvPeer) return;
