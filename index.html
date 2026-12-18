@@ -1114,8 +1114,7 @@ function updateTurnScores() {
 function savePartyScore(player, round, score) {
   const key = roundKey(round);
   if (!partyScores[key]) partyScores[key] = {};
-  const prev = partyScores[key][player];
-  partyScores[key][player] = prev == null ? score : Math.max(prev, score);
+  partyScores[key][player] = score;
   saveJson(PARTY_KEY, partyScores);
   renderLeaderboard();
 }
@@ -1173,7 +1172,7 @@ async function partyJudge() {
   if (!data || typeof data.score !== "number") return;
   const score = Math.max(0, Math.min(100, Math.round(data.score)));
   turnJudgeScore = score;
-  savePartyScore(player, r, score);
+  if (!partyHostScoreSet) savePartyScore(player, r, score);
   $("pJudgeComment").textContent = data.comment || "";
   fillTags("pMatchedRow", data.matched, "hit");
   fillTags("pMissedRow", data.missed, "miss");
