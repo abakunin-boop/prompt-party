@@ -159,6 +159,12 @@
   .tv-reveal .rv-label { display: block; font-size: 2.6vmin; color: var(--muted); font-weight: 500; margin-bottom: 1vmin; }
   .tv-hint { text-align: center; color: var(--muted); font-size: 2.4vmin; }
 
+  .tv-compare { display: flex; gap: 2vmin; height: 100%; width: 100%; align-items: center; justify-content: center; }
+  .tv-compare .img-wrap { height: 100%; width: auto; flex: 1; min-width: 0; aspect-ratio: auto; }
+  .tv-compare img { width: 100%; height: 100%; object-fit: contain; }
+  .tv-label { position: absolute; top: 1.5vmin; left: 1.5vmin; background: rgba(5,6,12,.72); color: #fff; padding: .8vmin 2vmin; border-radius: 1.2vmin; font-size: 3vmin; font-weight: 700; z-index: 2; }
+  .tv-label.accent { color: var(--accent2); }
+
   @media (min-width: 900px) {
     .app { max-width: 640px; padding-top: 32px; }
   }
@@ -262,6 +268,15 @@
   </div>
 
   <div class="card">
+    <div class="round-title"><b>Связь с телевизором</b> — введите 4 цифры с экрана ТВ</div>
+    <div style="display:flex; gap:8px;">
+      <input id="tvCodeInput" placeholder="Код ТВ" inputmode="numeric" maxlength="4">
+      <button class="btn" id="tvConnectBtn">🔗 Подключить</button>
+    </div>
+    <div class="mic-hint" id="tvConnStatus" style="margin-top:6px;">После подключения раунды и картинки игроков будут сами появляться на ТВ</div>
+  </div>
+
+  <div class="card">
     <div class="round-title">Картинка — на телевизоре. Телефон только слушает:</div>
     <div class="mic-hint" id="partyForbidden" style="margin-bottom:4px;"></div>
     <div class="turn-name">Отвечает: <span id="turnName">—</span></div>
@@ -309,7 +324,7 @@
       <button class="btn secondary" id="tvExitBtn">✕ Выйти</button>
     </div>
   </div>
-  <div class="tv-stage">
+  <div class="tv-stage" id="tvStageSingle">
     <div class="img-wrap">
       <div class="img-loading" id="tvImgLoading">
         <div class="spinner"></div>
@@ -318,11 +333,18 @@
       <img id="tvImg" alt="Картинка раунда" class="hidden">
     </div>
   </div>
+  <div class="tv-stage hidden" id="tvCompare">
+    <div class="tv-compare">
+      <div class="img-wrap"><div class="tv-label">Оригинал</div><img id="tvOriginalImg" alt="Оригинал"></div>
+      <div class="img-wrap"><div class="tv-label accent" id="tvCompareLabel">Версия игрока</div><img id="tvPlayerImg" alt="Версия игрока"></div>
+    </div>
+  </div>
   <div class="tv-reveal hidden" id="tvReveal"><span class="rv-label">Эталонный промпт</span><span id="tvRevealText"></span></div>
   <div class="tv-forbidden" id="tvForbidden"></div>
-  <div class="tv-hint">Игроки отвечают голосом в «режиме компании» на телефоне ведущего</div>
+  <div class="tv-hint"><span id="tvPairCode"></span> · Игроки отвечают голосом в «режиме компании» на телефоне ведущего</div>
 </div>
 
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 const MAIN_ROUNDS = [
   { title: "Космический путешественник", prompt: "a cat astronaut floating in outer space holding a balloon shaped like planet Earth, pixar style, cinematic lighting", ru: ["кот", "космонавт", "космос", "невесомость", "шарик", "земля", "планета", "мультфильм", "звёзды", "свет"] },
@@ -886,6 +908,7 @@ async function partyJudge() {
   } else {
     $("pPlayerImgWrap").classList.add("hidden");
   }
+  sendTv({ type: "playerImage", original: r.url, player: res.playerUrl, score: score, name: player });
   renderLeaderboard();
   $("nextTurnBtn").classList.remove("hidden");
 }
@@ -990,6 +1013,7 @@ function enterTv() {
   document.body.classList.add("tv");
   if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
   resetTimer(90);
+  initTvPeer();
 }
 function exitTv() {
   $("tvScreen").classList.add("hidden");
@@ -1004,6 +1028,82 @@ function exitTv() {
   }
 }
 
+let tvPeer = null;
+let phonePeer = null;
+let phoneConn = null;
+
+function showTvCompare(originalUrl, playerUrl, score, name) {
+  $("tvOriginalImg").src = originalUrl;
+  $("tvPlayerImg").src = playerUrl;
+  $("tvCompareLabel").textContent = (name ? name + " · " : "") + (score != null ? score + "/100" : "");
+  $("tvCompare").classList.remove("hidden");
+  $("tvStageSingle").classList.add("hidden");
+}
+function exitTvCompare() {
+  $("tvCompare").classList.add("hidden");
+  $("tvStageSingle").classList.remove("hidden");
+}
+function handleTvData(d) {
+  if (!d || !d.type) return;
+  if (d.type === "round") {
+    exitTvCompare();
+    setRound(d.index, d.bonus);
+    resetTimer(90);
+  } else if (d.type === "playerImage" && d.player) {
+    showTvCompare(d.original, d.player, d.score, d.name);
+  } else if (d.type === "reveal") {
+    $("tvReveal").classList.toggle("hidden", !d.show);
+  }
+}
+function initTvPeer() {
+  if (typeof Peer === "undefined") { $("tvPairCode").textContent = "Синхронизация с пультом недоступна"; return; }
+  if (tvPeer) return;
+  const id = "kolupaevka-tv-" + Math.floor(1000 + Math.random() * 9000);
+  try {
+    tvPeer = new Peer(id);
+    tvPeer.on("open", () => { $("tvPairCode").textContent = "Код ТВ: " + id.slice(-4); });
+    tvPeer.on("connection", conn => {
+      conn.on("data", handleTvData);
+      conn.on("close", () => { $("tvPairCode").textContent = "Пульт отключился · код ТВ: " + id.slice(-4); });
+    });
+    tvPeer.on("error", () => { $("tvPairCode").textContent = "Синхронизация с пультом недоступна"; });
+  } catch {
+    $("tvPairCode").textContent = "Синхронизация с пультом недоступна";
+  }
+}
+
+function connectTv() {
+  const code = $("tvCodeInput").value.trim();
+  if (!/^\d{4}$/.test(code)) { $("tvConnStatus").textContent = "Введите 4 цифры с экрана телевизора"; return; }
+  if (typeof Peer === "undefined") { $("tvConnStatus").textContent = "Синхронизация недоступна — проверьте интернет"; return; }
+  $("tvConnStatus").textContent = "Подключаемся…";
+  try {
+    if (!phonePeer) phonePeer = new Peer();
+    phonePeer.on("open", () => {
+      phoneConn = phonePeer.connect("kolupaevka-tv-" + code);
+      phoneConn.on("open", () => {
+        $("tvConnStatus").textContent = "🔗 ТВ подключён — раунды и картинки уходят на экран автоматически";
+        sendTvRound();
+      });
+      phoneConn.on("close", () => { phoneConn = null; $("tvConnStatus").textContent = "ТВ отключился — подключитесь снова"; });
+    });
+    phonePeer.on("error", () => { $("tvConnStatus").textContent = "Не удалось подключиться — проверьте код и интернет"; });
+    setTimeout(() => {
+      if (!phoneConn || !phoneConn.open) $("tvConnStatus").textContent = "ТВ не отвечает — проверьте код и что экран ТВ открыт";
+    }, 8000);
+  } catch {
+    $("tvConnStatus").textContent = "Синхронизация недоступна";
+  }
+}
+function sendTv(msg) {
+  if (phoneConn && phoneConn.open) {
+    try { phoneConn.send(msg); } catch {}
+  }
+}
+function sendTvRound() {
+  sendTv({ type: "round", index: currentRound.index, bonus: currentRound.bonus });
+}
+
 $("judgeBtn").onclick = judgeGuess;
 $("tvBtn").onclick = enterTv;
 $("tvExitBtn").onclick = exitTv;
@@ -1014,9 +1114,11 @@ $("partyBackBtn").onclick = () => showView("phone");
 $("partyTvBtn").onclick = enterTv;
 $("addPlayerBtn").onclick = addPlayer;
 $("playerNameInput").addEventListener("keydown", e => { if (e.key === "Enter") addPlayer(); });
-$("partyPrevBtn").onclick = () => { setRound(currentRound.bonus ? ROUND_COUNT - 1 : (currentRound.index + ROUND_COUNT - 1) % ROUND_COUNT, false); renderPartyRound(); };
-$("partyNextBtn").onclick = () => { setRound(currentRound.bonus ? 0 : (currentRound.index + 1) % ROUND_COUNT, false); renderPartyRound(); };
-$("partyBonusBtn").onclick = () => { setRound(0, true); renderPartyRound(); };
+$("partyPrevBtn").onclick = () => { setRound(currentRound.bonus ? ROUND_COUNT - 1 : (currentRound.index + ROUND_COUNT - 1) % ROUND_COUNT, false); renderPartyRound(); sendTvRound(); };
+$("partyNextBtn").onclick = () => { setRound(currentRound.bonus ? 0 : (currentRound.index + 1) % ROUND_COUNT, false); renderPartyRound(); sendTvRound(); };
+$("partyBonusBtn").onclick = () => { setRound(0, true); renderPartyRound(); sendTvRound(); };
+$("tvConnectBtn").onclick = connectTv;
+$("tvCodeInput").addEventListener("keydown", e => { if (e.key === "Enter") connectTv(); });
 $("micBtn").onclick = toggleMic;
 $("partyJudgeBtn").onclick = partyJudge;
 $("nextTurnBtn").onclick = nextTurn;
@@ -1029,6 +1131,7 @@ $("clearPartyBtn").onclick = () => {
 };
 $("tvStartBtn").onclick = startTimer;
 $("tvNextBtn").onclick = () => {
+  exitTvCompare();
   const next = currentRound.bonus ? 0 : (currentRound.index + 1) % ROUND_COUNT;
   setRound(next, false);
   resetTimer(90);
