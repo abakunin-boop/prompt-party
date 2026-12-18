@@ -1097,15 +1097,18 @@ let turnPlayerName = null;
 let turnPlayerUrl = null;
 let turnGuessText = null;
 
+function turnFinalScore() {
+  return (turnHostScore != null ? turnHostScore : 0) + (turnJudgeScore != null ? turnJudgeScore : 0);
+}
+
 function updateTurnScores() {
-  const finalScore = turnHostScore != null ? turnHostScore : turnJudgeScore;
-  if (finalScore != null) {
-    animateScore($("pScoreNum"), finalScore);
-    const parts = [];
-    if (turnJudgeScore != null) parts.push("🤖 судья: " + turnJudgeScore);
-    if (turnHostScore != null) parts.push("✋ ведущий: " + turnHostScore);
-    $("pAttemptInfo").innerHTML = parts.join(" · ") + (turnPlayerName ? " · " + escapeHtml(turnPlayerName) : "");
-  }
+  if (turnJudgeScore == null && turnHostScore == null) return;
+  animateScore($("pScoreNum"), turnFinalScore());
+  const parts = [];
+  if (turnJudgeScore != null) parts.push("🤖 судья: " + turnJudgeScore);
+  if (turnHostScore != null) parts.push("✋ ведущий: " + turnHostScore);
+  parts.push("итог: " + turnFinalScore());
+  $("pAttemptInfo").innerHTML = parts.join(" · ") + (turnPlayerName ? " · " + escapeHtml(turnPlayerName) : "");
   if (gameStarted && turnPlayerUrl && currentRound) {
     sendTv({ type: "playerImage", original: currentRound.url, player: turnPlayerUrl, score: turnJudgeScore, hostScore: turnHostScore, name: turnPlayerName, text: turnGuessText });
   }
@@ -1114,8 +1117,7 @@ function updateTurnScores() {
 function savePartyScore(player, round, score) {
   const key = roundKey(round);
   if (!partyScores[key]) partyScores[key] = {};
-  const prev = partyScores[key][player];
-  partyScores[key][player] = prev == null ? score : Math.max(prev, score);
+  partyScores[key][player] = score;
   saveJson(PARTY_KEY, partyScores);
   renderLeaderboard();
 }
@@ -1169,11 +1171,11 @@ async function partyJudge() {
   if (gameStarted) sendTv({ type: "playerImage", original: r.url, player: okUrl, score: null, hostScore: null, name: player, text: guess });
 
   const data = await judgeAttemptScore(r, guess, okUrl, null);
-  if (token !== partyJudgeToken || partyHostScoreSet) return;
+  if (token !== partyJudgeToken) return;
   if (!data || typeof data.score !== "number") return;
   const score = Math.max(0, Math.min(100, Math.round(data.score)));
   turnJudgeScore = score;
-  savePartyScore(player, r, score);
+  savePartyScore(player, r, turnFinalScore());
   $("pJudgeComment").textContent = data.comment || "";
   fillTags("pMatchedRow", data.matched, "hit");
   fillTags("pMissedRow", data.missed, "miss");
@@ -1308,12 +1310,13 @@ function showTvCompare(originalUrl, playerUrl, score, hostScore, name, text) {
   $("tvOriginalImg").src = originalUrl;
   $("tvPlayerImg").src = playerUrl;
   $("tvCompareLabel").textContent = name ? name : "Версия игрока";
-  const final = hostScore != null ? hostScore : score;
+  const final = turnFinalScore() != null && (hostScore != null || score != null) ? (hostScore != null ? hostScore : 0) + (score != null ? score : 0) : null;
   if (final != null) {
-    let s;
-    if (hostScore != null && score != null) s = "✋ ведущий: " + Math.round(hostScore) + "/100 (🤖 судья: " + Math.round(score) + ")";
-    else if (hostScore != null) s = "✋ ведущий: " + Math.round(hostScore) + "/100";
-    else s = "🤖 судья: " + Math.round(final) + "/100";
+    let s = "Итог: " + Math.round(final) + " (";
+    const parts = [];
+    if (hostScore != null) parts.push("✋ ведущий " + Math.round(hostScore));
+    if (score != null) parts.push("🤖 судья " + Math.round(score));
+    s += parts.join(" + ") + ")";
     $("tvScore").textContent = s;
   } else {
     $("tvScore").textContent = "Ожидание оценки…";
