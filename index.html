@@ -165,6 +165,14 @@
   .tv-label { position: absolute; top: 1.5vmin; left: 1.5vmin; background: rgba(5,6,12,.72); color: #fff; padding: .8vmin 2vmin; border-radius: 1.2vmin; font-size: 3vmin; font-weight: 700; z-index: 2; }
   .tv-label.accent { color: var(--accent2); }
 
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(3,4,10,.78); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+  .modal { background: var(--card); border: 1px solid #262b4d; border-radius: 18px; max-width: 540px; width: 100%; max-height: 84vh; overflow-y: auto; padding: 22px; }
+  .modal-title { font-size: 20px; font-weight: 800; margin-bottom: 12px; }
+  .modal h4 { font-size: 15px; margin: 14px 0 6px; color: var(--accent2); }
+  .modal p, .modal li { font-size: 14px; line-height: 1.55; color: var(--text); }
+  .modal ol, .modal ul { padding-left: 20px; margin: 4px 0; }
+  .modal li { margin: 4px 0; }
+
   @media (min-width: 900px) {
     .app { max-width: 640px; padding-top: 32px; }
   }
@@ -180,6 +188,7 @@
     </div>
     <div class="header-btns">
       <button class="btn ghost" id="partyBtn" title="Режим компании: микрофон и счёт">🎉 Компания</button>
+      <button class="btn ghost" id="helpBtn" title="Как играть">❓</button>
       <button class="btn ghost" id="settingsBtn" title="API-ключ судьи">⚙️</button>
       <button class="btn ghost" id="tvBtn" title="Режим для телевизора">📺 ТВ</button>
     </div>
@@ -246,6 +255,7 @@
     <button class="btn ghost" id="partyBackBtn">← Игра</button>
     <div class="logo">🎉 Компания</div>
     <div class="header-btns">
+      <button class="btn ghost" id="partyHelpBtn" title="Как играть">❓</button>
       <button class="btn ghost" id="partySettingsBtn" title="API-ключ судьи">⚙️</button>
       <button class="btn ghost" id="partyTvBtn">📺 ТВ</button>
     </div>
@@ -265,6 +275,7 @@
     <div class="rn-label" id="partyRoundLabel"></div>
     <button class="btn secondary" id="partyNextBtn">→</button>
     <button class="btn secondary" id="partyBonusBtn" title="Случайный раунд">🎲</button>
+    <button class="btn secondary" id="partyFreeBtn" title="Свободный раунд: свой секретный промпт">✏️</button>
   </div>
 
   <div class="card">
@@ -310,6 +321,40 @@
     <div class="round-title"><b>Таблица результатов</b></div>
     <div id="partyLeaderboard"></div>
     <button class="btn ghost" id="clearPartyBtn" style="margin-top:10px;">Сбросить результаты партии</button>
+  </div>
+</div>
+
+<div class="modal-backdrop hidden" id="helpModal">
+  <div class="modal">
+    <div class="modal-title">Как играть 🎄</div>
+    <h4>Подготовка (5 минут)</h4>
+    <ol>
+      <li><b>Телевизор:</b> откройте игру, нажмите 📺 ТВ — картинка на весь экран, внизу появится <b>код ТВ</b> (4 цифры).</li>
+      <li><b>Телефон ведущего:</b> та же ссылка → 🎉 Компания → добавьте имена игроков.</li>
+      <li>На телефоне введите код ТВ и нажмите 🔗 Подключить — теперь раунды и картинки игроков сами появляются на экране.</li>
+      <li>Совет: нажмите ⚙️ и вставьте бесплатный API-ключ Pollinations — судья будет отвечать без пауз.</li>
+    </ol>
+    <h4>Ход игры (по очереди)</h4>
+    <ol>
+      <li>На ТВ — картинка раунда и 🚫 <b>запрещённые слова</b> (самые очевидные).</li>
+      <li>Ведущий жмёт 🎤, игрок <b>говорит описание</b> картинки — речь превращается в текст (Chrome), можно подправить руками.</li>
+      <li>«Оценить ответ»: если сказано запрещённое слово — ответ не принимается, переформулируйте.</li>
+      <li>ИИ <b>рисует картинку по описанию игрока</b>, судья сравнивает её с оригиналом и ставит 0–100.</li>
+      <li>На ТВ — две картинки рядом: оригинал и версия игрока. Все сравнивают и смеются, ход переходит дальше.</li>
+    </ol>
+    <h4>Режимы раундов</h4>
+    <ul>
+      <li><b>1–10</b> — тематические раунды.</li>
+      <li><b>🎲</b> — случайный раунд из запасной коллекции.</li>
+      <li><b>✏️ Свободный</b> — ведущий сам придумывает секретный промпт (можно по-русски), ИИ рисует по нему, запрещённые слова подберутся автоматически. Игроки видят только картинку.</li>
+    </ul>
+    <h4>Если что-то не работает</h4>
+    <ul>
+      <li>Судья недоступен? Включится офлайн-оценка по ключевым словам — игра не прервётся.</li>
+      <li>Голосовой ввод лучше всего работает в Chrome (Android/ПК); в iPhone — только текстом.</li>
+      <li>После 10 раундов — таблица результатов с 🥇🥈🥉 на пульте.</li>
+    </ul>
+    <button class="btn big" id="helpCloseBtn" style="margin-top:14px;">Понятно, играем!</button>
   </div>
 </div>
 
@@ -398,7 +443,21 @@ function roundSeed(r) {
 }
 
 function roundKey(r) {
+  if (r.free) return "free_" + r.seed;
   return r.bonus ? "bonus_" + r.seed : "main_" + r.index;
+}
+
+function makeFreeRound(text) {
+  const words = [...new Set(tokenize(text))].sort((a, b) => b.length - a.length);
+  return { index: 0, bonus: false, free: true, seed: Math.floor(Math.random() * 999999),
+    title: "Свободный раунд", prompt: text, ru: words.slice(0, 8) };
+}
+
+function applyRound(r) {
+  r.url = imageUrl(r.prompt, r.seed);
+  currentRound = r;
+  renderRoundBar();
+  renderRound();
 }
 
 function setRound(index, bonus) {
@@ -409,9 +468,7 @@ function setRound(index, bonus) {
   } else {
     currentRound = { index: index, bonus: false, title: MAIN_ROUNDS[index].title, prompt: MAIN_ROUNDS[index].prompt };
   }
-  currentRound.url = imageUrl(currentRound.prompt, currentRound.seed);
-  renderRoundBar();
-  renderRound();
+  applyRound(currentRound);
 }
 
 function renderRoundBar() {
@@ -433,7 +490,7 @@ function renderRoundBar() {
 
 function renderRound() {
   const r = currentRound;
-  const num = r.bonus ? "🎲" : (r.index + 1) + "/" + ROUND_COUNT;
+  const num = r.free ? "🎨" : (r.bonus ? "🎲" : (r.index + 1) + "/" + ROUND_COUNT);
   const best = bestScores[roundKey(r)];
   const forbidden = getForbidden(r);
   $("roundTitle").innerHTML = "Раунд <b>" + num + "</b> — " + r.title +
@@ -460,7 +517,7 @@ function renderRound() {
   };
   img.src = r.url;
 
-  $("tvRound").innerHTML = (r.bonus ? "Раунд <span>🎲</span>" : "Раунд <span>" + (r.index + 1) + "</span>/" + ROUND_COUNT) + " — " + r.title;
+  $("tvRound").innerHTML = r.free ? "Раунд <span>🎨</span> — " + r.title : ((r.bonus ? "Раунд <span>🎲</span>" : "Раунд <span>" + (r.index + 1) + "</span>/" + ROUND_COUNT) + " — " + r.title);
   $("tvForbidden").textContent = forbidden.length ? "🚫 Нельзя говорить: " + forbidden.join(", ") : "";
   $("tvReveal").classList.add("hidden");
   $("tvRevealText").textContent = r.prompt;
@@ -838,7 +895,7 @@ function addPlayer() {
 function renderPartyRound() {
   const r = currentRound;
   const forbidden = getForbidden(r);
-  $("partyRoundLabel").textContent = (r.bonus ? "🎲 " : "Раунд " + (r.index + 1) + "/" + ROUND_COUNT + " · ") + r.title;
+  $("partyRoundLabel").textContent = (r.free ? "🎨 " : (r.bonus ? "🎲 " : "Раунд " + (r.index + 1) + "/" + ROUND_COUNT + " · ")) + r.title;
   $("partyForbidden").textContent = forbidden.length ? "🚫 Нельзя говорить: " + forbidden.join(", ") : "";
   renderPlayers();
   renderTurn();
@@ -1047,7 +1104,11 @@ function handleTvData(d) {
   if (!d || !d.type) return;
   if (d.type === "round") {
     exitTvCompare();
-    setRound(d.index, d.bonus);
+    if (d.free) {
+      applyRound({ index: 0, bonus: false, free: true, seed: d.seed, title: d.title || "Свободный раунд", prompt: d.prompt, ru: d.ru || [] });
+    } else {
+      setRound(d.index, d.bonus);
+    }
     resetTimer(90);
   } else if (d.type === "playerImage" && d.player) {
     showTvCompare(d.original, d.player, d.score, d.name);
@@ -1108,6 +1169,10 @@ $("judgeBtn").onclick = judgeGuess;
 $("tvBtn").onclick = enterTv;
 $("tvExitBtn").onclick = exitTv;
 $("partyBtn").onclick = () => showView("party");
+$("helpBtn").onclick = () => $("helpModal").classList.remove("hidden");
+$("partyHelpBtn").onclick = () => $("helpModal").classList.remove("hidden");
+$("helpCloseBtn").onclick = () => $("helpModal").classList.add("hidden");
+$("helpModal").onclick = e => { if (e.target === $("helpModal")) $("helpModal").classList.add("hidden"); };
 $("settingsBtn").onclick = editJudgeKey;
 $("partySettingsBtn").onclick = editJudgeKey;
 $("partyBackBtn").onclick = () => showView("phone");
@@ -1117,6 +1182,13 @@ $("playerNameInput").addEventListener("keydown", e => { if (e.key === "Enter") a
 $("partyPrevBtn").onclick = () => { setRound(currentRound.bonus ? ROUND_COUNT - 1 : (currentRound.index + ROUND_COUNT - 1) % ROUND_COUNT, false); renderPartyRound(); sendTvRound(); };
 $("partyNextBtn").onclick = () => { setRound(currentRound.bonus ? 0 : (currentRound.index + 1) % ROUND_COUNT, false); renderPartyRound(); sendTvRound(); };
 $("partyBonusBtn").onclick = () => { setRound(0, true); renderPartyRound(); sendTvRound(); };
+$("partyFreeBtn").onclick = () => {
+  const text = prompt("Свободный раунд: придумайте секретный промпт (можно по-русски).\nИгроки увидят только картинку, промпт останется у вас.", "");
+  if (!text || !text.trim()) return;
+  applyRound(makeFreeRound(text.trim().slice(0, 300)));
+  renderPartyRound();
+  sendTv({ type: "round", free: true, title: currentRound.title, prompt: currentRound.prompt, seed: currentRound.seed, ru: currentRound.ru });
+};
 $("tvConnectBtn").onclick = connectTv;
 $("tvCodeInput").addEventListener("keydown", e => { if (e.key === "Enter") connectTv(); });
 $("micBtn").onclick = toggleMic;
