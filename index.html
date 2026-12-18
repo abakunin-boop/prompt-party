@@ -107,6 +107,33 @@
 
   .note { font-size: 13px; color: var(--muted); line-height: 1.5; margin-top: 10px; }
 
+  input {
+    width: 100%; border-radius: 12px; border: 1px solid #33395e; background: var(--card2);
+    color: var(--text); padding: 12px; font-size: 16px; font-family: inherit; outline: none;
+  }
+  input:focus { border-color: var(--accent2); }
+
+  /* ---------- Party mode ---------- */
+  .players-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .player-chip { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; padding: 6px 12px; border-radius: 999px; border: 1px solid #33395e; background: var(--card2); color: var(--text); }
+  .player-chip.active { border-color: var(--gold); color: var(--gold); }
+  .player-chip button { background: none; border: none; color: var(--muted); font-size: 13px; padding: 0 2px; }
+  .turn-name { font-size: 18px; font-weight: 800; }
+  .turn-name span { color: var(--gold); }
+  .mic-btn {
+    width: 110px; height: 110px; border-radius: 50%; border: none; margin: 16px auto 8px; display: flex;
+    align-items: center; justify-content: center; font-size: 42px; color: #fff;
+    background: linear-gradient(135deg, var(--accent2), #3b82f6);
+  }
+  .mic-btn.listening { background: linear-gradient(135deg, var(--accent), #d946ef); animation: pulse 1.2s infinite; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(244,63,94,.45); } 70% { box-shadow: 0 0 0 22px rgba(244,63,94,0); } 100% { box-shadow: 0 0 0 0 rgba(244,63,94,0); } }
+  .mic-hint { text-align: center; color: var(--muted); font-size: 13px; min-height: 18px; }
+  .round-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+  .round-nav .btn { padding: 10px 14px; }
+  .round-nav .rn-label { flex: 1; text-align: center; font-weight: 700; font-size: 15px; }
+  .lb-row { display: flex; justify-content: space-between; align-items: center; font-size: 15px; padding: 8px 2px; border-bottom: 1px dashed #262b4d; }
+  .lb-row b { font-size: 18px; color: var(--gold); }
+
   /* ---------- TV mode ---------- */
   body.tv { background: #05060c; }
   .tv-screen { position: fixed; inset: 0; display: flex; flex-direction: column; padding: 3vmin; gap: 2vmin; }
@@ -138,6 +165,7 @@
   <header class="app-header">
     <div class="logo">Prompt <span>Party</span> 🎄</div>
     <div class="header-btns">
+      <button class="btn ghost" id="partyBtn" title="Режим компании: микрофон и счёт">🎉 Компания</button>
       <button class="btn ghost" id="tvBtn" title="Режим для телевизора">📺 ТВ</button>
     </div>
   </header>
@@ -191,6 +219,61 @@
   <div class="card">
     <div class="round-title"><b>Ваши результаты</b></div>
     <div class="history" id="history"></div>
+  </div>
+</div>
+
+<div class="app hidden" id="partyApp">
+  <header class="app-header">
+    <button class="btn ghost" id="partyBackBtn">← Игра</button>
+    <div class="logo">🎉 Компания</div>
+    <button class="btn ghost" id="partyTvBtn">📺 ТВ</button>
+  </header>
+
+  <div class="card">
+    <div class="round-title"><b>Игроки</b> — добавьте всех, кто играет</div>
+    <div style="display:flex; gap:8px; margin-bottom:10px;">
+      <input id="playerNameInput" placeholder="Имя игрока">
+      <button class="btn" id="addPlayerBtn">+ Добавить</button>
+    </div>
+    <div class="players-row" id="playerList"></div>
+  </div>
+
+  <div class="round-nav">
+    <button class="btn secondary" id="partyPrevBtn">←</button>
+    <div class="rn-label" id="partyRoundLabel"></div>
+    <button class="btn secondary" id="partyNextBtn">→</button>
+    <button class="btn secondary" id="partyBonusBtn" title="Случайный раунд">🎲</button>
+  </div>
+
+  <div class="card">
+    <div class="round-title">Картинка — на телевизоре. Телефон только слушает:</div>
+    <div class="turn-name">Отвечает: <span id="turnName">—</span></div>
+    <button class="mic-btn" id="micBtn">🎤</button>
+    <div class="mic-hint" id="micHint">Нажмите и говорите описание картинки — оно превратится в текст</div>
+    <textarea id="partyTranscript" placeholder="…или введите ответ текстом" style="margin-top:10px;"></textarea>
+    <button class="btn big" id="partyJudgeBtn" style="margin-top:10px;">Оценить ответ</button>
+    <div class="judge-status hidden" id="partyStatus">
+      <div class="spinner"></div>
+      <div>Судья думает…</div>
+    </div>
+    <div class="result hidden" id="partyResult">
+      <div class="score-row">
+        <div class="score-num" id="pScoreNum">0</div>
+        <div class="score-label" id="pAttemptInfo">из 100</div>
+      </div>
+      <div class="judge-comment" id="pJudgeComment"></div>
+      <div class="tag-label">✅ Угадано:</div>
+      <div class="tag-row" id="pMatchedRow"></div>
+      <div class="tag-label">❌ Упущено:</div>
+      <div class="tag-row" id="pMissedRow"></div>
+    </div>
+    <button class="btn big secondary hidden" id="nextTurnBtn" style="margin-top:10px;">Следующий игрок →</button>
+  </div>
+
+  <div class="card">
+    <div class="round-title"><b>Таблица результатов</b></div>
+    <div id="partyLeaderboard"></div>
+    <button class="btn ghost" id="clearPartyBtn" style="margin-top:10px;">Сбросить результаты партии</button>
   </div>
 </div>
 
@@ -371,8 +454,7 @@ function renderHistory() {
   $("totalScore").textContent = total;
 }
 
-function animateScore(target) {
-  const el = $("scoreNum");
+function animateScore(el, target) {
   const start = performance.now();
   const dur = 900;
   function tick(now) {
@@ -402,20 +484,16 @@ function fillTags(rowId, items, cls) {
   }
 }
 
-async function judgeGuess() {
-  const guess = $("guessInput").value.trim();
-  if (!guess) { $("guessInput").focus(); return; }
+async function judgeRequest(guess, statusEl) {
   const r = currentRound;
   judgeAbort = new AbortController();
-  const timeout = setTimeout(() => judgeAbort.abort(), 45000);
-  $("judgeBtn").disabled = true;
-  $("judgeStatus").classList.remove("hidden");
-  $("result").classList.add("hidden");
+  const signal = judgeAbort.signal;
+  const timeout = setTimeout(() => judgeAbort.abort(), 90000);
+  const setStatus = t => { if (statusEl) statusEl.querySelector("div:last-child").textContent = t; };
 
-  const system = 'Ты — судья игры "угадай промпт". Игрок видел картинку, сгенерированную по эталонному промпту, и написал свой вариант. Сравни их по смыслу: объекты, стиль, свет, атмосфера, детали. Язык ответа не важен, перефразирование допустимо. Верни СТРОГО валидный JSON без markdown и без лишнего текста: {"score": число 0-100, "matched": ["совпавшие детали"], "missed": ["важные упущенные детали"], "comment": "короткая живая оценка на русском, 1-2 предложения"}. 0 — ничего общего, 50 — основная идея угадана, 90+ — почти полное совпадение.';
+  const system = 'Ты — судья игры "угадай промпт". Игрок видел картинку, сгенерированную по эталонному промпту, и описал её своими словами (возможно, голосом, поэтому возможны оговорки). Сравни описание с эталоном по смыслу: объекты, стиль, свет, атмосфера, детали. Язык ответа не важен, перефразирование допустимо. Верни СТРОГО валидный JSON без markdown и без лишнего текста: {"score": число 0-100, "matched": ["совпавшие детали"], "missed": ["важные упущенные детали"], "comment": "короткая живая оценка на русском, 1-2 предложения"}. 0 — ничего общего, 50 — основная идея угадана, 90+ — почти полное совпадение.';
   const user = "Эталонный промпт: " + r.prompt + "\n\nПромпт игрока: " + guess;
 
-  let data = null;
   const askJudge = async (url, options) => {
     const res = await fetch(url, options);
     const text = await res.text();
@@ -446,39 +524,48 @@ async function judgeGuess() {
       { role: "user", content: user }
     ]
   };
+  const postOpts = {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    signal: signal,
+    body: JSON.stringify(judgePayload)
+  };
 
+  let data = null;
   try {
-    data = await askJudge("https://text.pollinations.ai/openai", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      signal: judgeAbort.signal,
-      body: JSON.stringify(judgePayload)
-    });
+    data = await askJudge("https://text.pollinations.ai/openai", postOpts);
   } catch (e) {
     if (e.waitSec && e.waitSec > 0) {
       for (let left = e.waitSec; left > 0; left -= 5) {
-        $("judgeStatus").querySelector("div:last-child").textContent =
-          "Бесплатный судья занят — подождите " + left + " сек…";
-        await new Promise(r => setTimeout(r, Math.min(5000, left * 1000)));
-        if (judgeAbort.signal.aborted) break;
+        setStatus("Бесплатный судья занят — подождите " + left + " сек…");
+        await new Promise(r2 => setTimeout(r2, Math.min(5000, left * 1000)));
+        if (signal.aborted) break;
       }
     }
-    if (!judgeAbort.signal.aborted) {
+    if (!signal.aborted) {
       try {
-        data = await askJudge("https://text.pollinations.ai/openai", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          signal: judgeAbort.signal,
-          body: JSON.stringify(judgePayload)
-        });
+        data = await askJudge("https://text.pollinations.ai/openai", postOpts);
       } catch (e2) {
         try {
-          data = await askJudge("https://text.pollinations.ai/" + encodeURIComponent(system + "\n\n" + user) + "?model=openai-fast", { signal: judgeAbort.signal });
+          data = await askJudge("https://text.pollinations.ai/" + encodeURIComponent(system + "\n\n" + user) + "?model=openai-fast", { signal: signal });
         } catch (e3) {}
       }
     }
   }
   clearTimeout(timeout);
+  return data;
+}
+
+async function judgeGuess() {
+  const guess = $("guessInput").value.trim();
+  if (!guess) { $("guessInput").focus(); return; }
+  $("judgeBtn").disabled = true;
+  $("judgeStatus").classList.remove("hidden");
+  $("judgeStatus").querySelector("div:last-child").textContent = "Нейросеть-судья сравнивает ваш промпт с эталоном…";
+  $("result").classList.add("hidden");
+
+  const data = await judgeRequest(guess, $("judgeStatus"));
+
   $("judgeStatus").classList.add("hidden");
   $("judgeBtn").disabled = false;
 
@@ -488,6 +575,7 @@ async function judgeGuess() {
     return;
   }
 
+  const r = currentRound;
   const score = Math.max(0, Math.min(100, Math.round(data.score)));
   const key = roundKey(r);
   const prev = bestScores[key];
@@ -496,13 +584,205 @@ async function judgeGuess() {
   if (isBest) { bestScores[key] = score; saveScores(); }
 
   $("result").classList.remove("hidden");
-  animateScore(score);
+  animateScore($("scoreNum"), score);
   $("attemptInfo").textContent = "попытка " + attempts + (isBest ? " · новый лучший результат!" : " · лучший: " + bestScores[key]);
   $("judgeComment").textContent = data.comment || "";
   fillTags("matchedRow", data.matched, "hit");
   fillTags("missedRow", data.missed, "miss");
   renderRoundBar();
   renderHistory();
+}
+
+const PLAYERS_KEY = "promptparty_players_v1";
+const PARTY_KEY = "promptparty_party_v1";
+let players = loadJson(PLAYERS_KEY, []);
+let partyScores = loadJson(PARTY_KEY, {});
+let turnIdx = 0;
+let activeView = "phone";
+
+function loadJson(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch { return fallback; }
+}
+function saveJson(key, val) {
+  localStorage.setItem(key, JSON.stringify(val));
+}
+function escapeHtml(s) {
+  const d = document.createElement("div");
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+function showView(name) {
+  activeView = name;
+  $("phoneApp").classList.toggle("hidden", name !== "phone");
+  $("partyApp").classList.toggle("hidden", name !== "party");
+  if (name === "party") renderPartyRound();
+}
+
+function renderPlayers() {
+  const list = $("playerList");
+  list.innerHTML = "";
+  if (!players.length) {
+    list.innerHTML = '<span class="note">Добавьте хотя бы двух игроков</span>';
+    return;
+  }
+  players.forEach((name, i) => {
+    const chip = document.createElement("span");
+    chip.className = "player-chip" + (i === turnIdx ? " active" : "");
+    chip.innerHTML = (i === turnIdx ? "🎤 " : "") + escapeHtml(name);
+    const del = document.createElement("button");
+    del.textContent = "✕";
+    del.onclick = () => {
+      players.splice(i, 1);
+      if (turnIdx >= players.length) turnIdx = 0;
+      saveJson(PLAYERS_KEY, players);
+      renderPlayers();
+      renderTurn();
+      renderLeaderboard();
+    };
+    chip.appendChild(del);
+    list.appendChild(chip);
+  });
+}
+
+function renderTurn() {
+  $("turnName").textContent = players.length ? players[turnIdx] : "—";
+  $("partyTranscript").value = "";
+  $("partyJudgeBtn").disabled = !players.length;
+  $("partyResult").classList.add("hidden");
+  $("nextTurnBtn").classList.add("hidden");
+  $("partyStatus").classList.add("hidden");
+}
+
+function addPlayer() {
+  const input = $("playerNameInput");
+  const name = input.value.trim();
+  if (!name) return;
+  players.push(name.slice(0, 20));
+  input.value = "";
+  saveJson(PLAYERS_KEY, players);
+  renderPlayers();
+  renderTurn();
+}
+
+function renderPartyRound() {
+  const r = currentRound;
+  $("partyRoundLabel").textContent = (r.bonus ? "🎲 " : "Раунд " + (r.index + 1) + "/" + ROUND_COUNT + " · ") + r.title;
+  renderPlayers();
+  renderTurn();
+  renderLeaderboard();
+}
+
+function renderLeaderboard() {
+  const box = $("partyLeaderboard");
+  const totals = players.map(name => {
+    let t = 0;
+    for (const perPlayer of Object.values(partyScores)) t += perPlayer[name] || 0;
+    return { name: name, total: t };
+  });
+  totals.sort((a, b) => b.total - a.total);
+  box.innerHTML = "";
+  if (!totals.length) {
+    box.innerHTML = '<div class="history-row"><span>Пока пусто — добавьте игроков и сыграйте раунд</span></div>';
+    return;
+  }
+  const medals = ["🥇", "🥈", "🥉"];
+  totals.forEach((row, i) => {
+    const div = document.createElement("div");
+    div.className = "lb-row";
+    div.innerHTML = "<span>" + (medals[i] || (i + 1) + ".") + " " + escapeHtml(row.name) + "</span><b>" + row.total + "</b>";
+    box.appendChild(div);
+  });
+}
+
+async function partyJudge() {
+  if (!players.length) { alert("Сначала добавьте игроков"); return; }
+  const player = players[turnIdx];
+  const guess = $("partyTranscript").value.trim();
+  if (!guess) { $("micHint").textContent = "Сначала запишите или введите ответ игрока"; return; }
+  const r = currentRound;
+  $("partyJudgeBtn").disabled = true;
+  $("partyStatus").classList.remove("hidden");
+  $("partyStatus").querySelector("div:last-child").textContent = "Судья слушает ответ " + player + "…";
+  $("partyResult").classList.add("hidden");
+
+  const data = await judgeRequest(guess, $("partyStatus"));
+
+  $("partyStatus").classList.add("hidden");
+  $("partyJudgeBtn").disabled = false;
+
+  if (!data || typeof data.score !== "number") {
+    alert("Судья не ответил, попробуйте ещё раз.");
+    return;
+  }
+
+  const score = Math.max(0, Math.min(100, Math.round(data.score)));
+  const key = roundKey(r);
+  if (!partyScores[key]) partyScores[key] = {};
+  const prev = partyScores[key][player];
+  partyScores[key][player] = prev == null ? score : Math.max(prev, score);
+  saveJson(PARTY_KEY, partyScores);
+
+  $("partyResult").classList.remove("hidden");
+  animateScore($("pScoreNum"), score);
+  $("pAttemptInfo").innerHTML = "из 100 · " + escapeHtml(player) + (prev != null ? " · лучший: " + partyScores[key][player] : " · первая попытка");
+  $("pJudgeComment").textContent = data.comment || "";
+  fillTags("pMatchedRow", data.matched, "hit");
+  fillTags("pMissedRow", data.missed, "miss");
+  renderLeaderboard();
+  $("nextTurnBtn").classList.remove("hidden");
+}
+
+function nextTurn() {
+  if (!players.length) return;
+  turnIdx = (turnIdx + 1) % players.length;
+  renderPlayers();
+  renderTurn();
+}
+
+let recognition = null;
+let listening = false;
+function stopMic() {
+  listening = false;
+  $("micBtn").classList.remove("listening");
+  $("micBtn").textContent = "🎤";
+  $("micHint").textContent = "Нажмите и говорите описание картинки — оно превратится в текст";
+}
+function toggleMic() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    $("micHint").textContent = "Голосовой ввод не поддерживается этим браузером — откройте страницу в Chrome (Android или компьютер). Можно вводить ответ текстом ниже.";
+    return;
+  }
+  if (listening) { recognition.stop(); return; }
+  recognition = new SR();
+  recognition.lang = "ru-RU";
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  let finalText = $("partyTranscript").value;
+  recognition.onresult = e => {
+    let interim = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript;
+      if (e.results[i].isFinal) {
+        finalText += (finalText && !/\s$/.test(finalText) ? " " : "") + t;
+      } else {
+        interim += t;
+      }
+    }
+    $("partyTranscript").value = (finalText + (interim ? " " + interim : "")).trim();
+  };
+  recognition.onend = () => stopMic();
+  recognition.onerror = ev => {
+    if (ev.error === "not-allowed") $("micHint").textContent = "Доступ к микрофону запрещён — разрешите его в настройках браузера";
+    else if (ev.error === "no-speech") $("micHint").textContent = "Речи не слышно — поднесите телефон ближе и попробуйте снова";
+    stopMic();
+  };
+  try { recognition.start(); } catch {}
+  listening = true;
+  $("micBtn").classList.add("listening");
+  $("micBtn").textContent = "⏹";
+  $("micHint").textContent = "Слушаю… говорите описание картинки, нажмите ещё раз, чтобы остановить";
 }
 
 function extractJson(text) {
@@ -548,6 +828,7 @@ function resetTimer(seconds) {
 
 function enterTv() {
   $("phoneApp").classList.add("hidden");
+  $("partyApp").classList.add("hidden");
   $("tvScreen").classList.remove("hidden");
   document.body.classList.add("tv");
   if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
@@ -555,15 +836,38 @@ function enterTv() {
 }
 function exitTv() {
   $("tvScreen").classList.add("hidden");
-  $("phoneApp").classList.remove("hidden");
   document.body.classList.remove("tv");
   clearInterval(timer.int);
   if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  if (activeView === "party") {
+    $("partyApp").classList.remove("hidden");
+    renderPartyRound();
+  } else {
+    $("phoneApp").classList.remove("hidden");
+  }
 }
 
 $("judgeBtn").onclick = judgeGuess;
 $("tvBtn").onclick = enterTv;
 $("tvExitBtn").onclick = exitTv;
+$("partyBtn").onclick = () => showView("party");
+$("partyBackBtn").onclick = () => showView("phone");
+$("partyTvBtn").onclick = enterTv;
+$("addPlayerBtn").onclick = addPlayer;
+$("playerNameInput").addEventListener("keydown", e => { if (e.key === "Enter") addPlayer(); });
+$("partyPrevBtn").onclick = () => { setRound(currentRound.bonus ? ROUND_COUNT - 1 : (currentRound.index + ROUND_COUNT - 1) % ROUND_COUNT, false); renderPartyRound(); };
+$("partyNextBtn").onclick = () => { setRound(currentRound.bonus ? 0 : (currentRound.index + 1) % ROUND_COUNT, false); renderPartyRound(); };
+$("partyBonusBtn").onclick = () => { setRound(0, true); renderPartyRound(); };
+$("micBtn").onclick = toggleMic;
+$("partyJudgeBtn").onclick = partyJudge;
+$("nextTurnBtn").onclick = nextTurn;
+$("clearPartyBtn").onclick = () => {
+  if (confirm("Сбросить все результаты партии?")) {
+    partyScores = {};
+    saveJson(PARTY_KEY, partyScores);
+    renderLeaderboard();
+  }
+};
 $("tvStartBtn").onclick = startTimer;
 $("tvNextBtn").onclick = () => {
   const next = currentRound.bonus ? 0 : (currentRound.index + 1) % ROUND_COUNT;
