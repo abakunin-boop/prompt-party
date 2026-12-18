@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prompt Party 🎄 — угадай промпт</title>
+<style>
+  :root {
+    --bg: #0d0f1a;
+    --card: #171a2b;
+    --card2: #1f2340;
+    --accent: #f43f5e;
+    --accent2: #22d3ee;
+    --gold: #fbbf24;
+    --text: #e7e9f5;
+    --muted: #8b90ad;
+    --good: #34d399;
+    --bad: #fb7185;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: radial-gradient(1200px 600px at 50% -100px, #232858 0%, var(--bg) 60%);
+    color: var(--text);
+    font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    min-height: 100%;
+  }
+  button { font-family: inherit; cursor: pointer; }
+
+  .app { max-width: 560px; margin: 0 auto; padding: 16px 16px 48px; }
+  .hidden { display: none !important; }
+
+  header.app-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
+  .logo { font-size: 20px; font-weight: 800; letter-spacing: -0.3px; }
+  .logo span { color: var(--accent); }
+  .header-btns { display: flex; gap: 8px; }
+
+  .btn {
+    border: none; border-radius: 12px; padding: 10px 16px;
+    font-size: 15px; font-weight: 600; color: #fff;
+    background: linear-gradient(135deg, var(--accent), #d946ef);
+    transition: transform .08s ease, filter .15s ease;
+  }
+  .btn:active { transform: scale(.97); }
+  .btn:disabled { filter: grayscale(.6) brightness(.7); cursor: not-allowed; }
+  .btn.secondary { background: var(--card2); color: var(--text); }
+  .btn.ghost { background: transparent; border: 1px solid #33395e; color: var(--muted); padding: 8px 12px; font-size: 14px; }
+  .btn.big { width: 100%; padding: 14px; font-size: 17px; }
+
+  .round-bar { display: flex; gap: 6px; overflow-x: auto; padding: 4px 2px 10px; scrollbar-width: none; }
+  .round-bar::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: 0 0 auto; min-width: 34px; height: 34px; padding: 0 10px;
+    border-radius: 999px; border: 1px solid #33395e; background: var(--card);
+    color: var(--muted); font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+  }
+  .chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .chip.done { border-color: var(--good); color: var(--good); }
+  .chip.done.active { background: var(--good); color: #06281c; }
+
+  .card { background: var(--card); border: 1px solid #262b4d; border-radius: 18px; padding: 14px; margin-bottom: 14px; }
+  .round-title { font-size: 15px; color: var(--muted); margin-bottom: 8px; }
+  .round-title b { color: var(--text); }
+
+  .img-wrap { position: relative; border-radius: 14px; overflow: hidden; background: var(--card2); aspect-ratio: 1; }
+  .img-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .img-loading {
+    position: absolute; inset: 0; display: flex; flex-direction: column; gap: 12px;
+    align-items: center; justify-content: center; color: var(--muted); font-size: 14px; text-align: center; padding: 20px;
+  }
+  .spinner { width: 36px; height: 36px; border-radius: 50%; border: 3px solid #33395e; border-top-color: var(--accent2); animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .img-error { color: var(--bad); }
+
+  textarea {
+    width: 100%; min-height: 88px; resize: vertical; border-radius: 12px;
+    border: 1px solid #33395e; background: var(--card2); color: var(--text);
+    padding: 12px; font-size: 16px; font-family: inherit; outline: none;
+  }
+  textarea:focus { border-color: var(--accent2); }
+
+  .judge-status { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 14px; padding: 12px 4px; }
+  .judge-status .spinner { width: 20px; height: 20px; border-width: 2px; }
+
+  .result { margin-top: 12px; }
+  .score-row { display: flex; align-items: baseline; gap: 10px; }
+  .score-num { font-size: 52px; font-weight: 900; line-height: 1; background: linear-gradient(135deg, var(--gold), var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-label { color: var(--muted); font-size: 14px; }
+  .judge-comment { margin: 10px 0; color: var(--text); font-size: 15px; line-height: 1.45; }
+  .tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .tag { font-size: 13px; padding: 4px 10px; border-radius: 999px; }
+  .tag.hit { background: rgba(52,211,153,.14); color: var(--good); }
+  .tag.miss { background: rgba(251,113,133,.12); color: var(--bad); }
+  .tag-label { font-size: 12px; color: var(--muted); margin-top: 10px; }
+
+  details.reference { margin-top: 12px; }
+  details.reference summary { cursor: pointer; color: var(--accent2); font-size: 14px; font-weight: 600; }
+  details.reference p { margin-top: 8px; font-size: 14px; color: var(--muted); line-height: 1.5; font-style: italic; }
+
+  .total-bar { display: flex; justify-content: space-between; align-items: center; background: var(--card); border: 1px solid #262b4d; border-radius: 14px; padding: 12px 16px; margin-bottom: 14px; }
+  .total-bar .t-label { color: var(--muted); font-size: 14px; }
+  .total-bar .t-value { font-size: 22px; font-weight: 800; color: var(--gold); }
+
+  .history { display: flex; flex-direction: column; gap: 6px; }
+  .history-row { display: flex; justify-content: space-between; font-size: 14px; color: var(--muted); padding: 6px 2px; border-bottom: 1px dashed #262b4d; }
+  .history-row b { color: var(--text); }
+
+  .note { font-size: 13px; color: var(--muted); line-height: 1.5; margin-top: 10px; }
+
+  /* ---------- TV mode ---------- */
+  body.tv { background: #05060c; }
+  .tv-screen { position: fixed; inset: 0; display: flex; flex-direction: column; padding: 3vmin; gap: 2vmin; }
+  .tv-top { display: flex; align-items: center; justify-content: space-between; gap: 2vmin; }
+  .tv-round { font-size: 4.5vmin; font-weight: 900; }
+  .tv-round span { color: var(--accent); }
+  .tv-timer { font-size: 8vmin; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--accent2); min-width: 20vmin; text-align: center; }
+  .tv-timer.warn { color: var(--accent); }
+  .tv-controls { display: flex; gap: 1.5vmin; flex-wrap: wrap; justify-content: flex-end; }
+  .tv-controls .btn { font-size: 2.6vmin; padding: 1.4vmin 3vmin; border-radius: 1.6vmin; }
+  .tv-stage { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; }
+  .tv-stage .img-wrap { height: 100%; aspect-ratio: auto; width: auto; max-width: 100%; border-radius: 2.5vmin; }
+  .tv-stage img { height: 100%; width: auto; max-width: 100%; object-fit: contain; }
+  .tv-reveal {
+    font-size: 5vmin; font-weight: 700; text-align: center; line-height: 1.35;
+    color: var(--gold); max-height: 30vh; overflow-y: auto; padding: 0 4vmin;
+  }
+  .tv-reveal .rv-label { display: block; font-size: 2.6vmin; color: var(--muted); font-weight: 500; margin-bottom: 1vmin; }
+  .tv-hint { text-align: center; color: var(--muted); font-size: 2.4vmin; }
+
+  @media (min-width: 900px) {
+    .app { max-width: 640px; padding-top: 32px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app" id="phoneApp">
+  <header class="app-header">
+    <div class="logo">Prompt <span>Party</span> 🎄</div>
+    <div class="header-btns">
+      <button class="btn ghost" id="tvBtn" title="Режим для телевизора">📺 ТВ</button>
+    </div>
+  </header>
+
+  <div class="total-bar">
+    <div class="t-label">Всего баллов</div>
+    <div class="t-value" id="totalScore">0</div>
+  </div>
+
+  <div class="round-bar" id="roundBar"></div>
+
+  <div class="card">
+    <div class="round-title" id="roundTitle"></div>
+    <div class="img-wrap">
+      <div class="img-loading" id="imgLoading">
+        <div class="spinner"></div>
+        <div id="imgLoadingText">ИИ рисует картинку…<br>это займёт 5–20 секунд</div>
+      </div>
+      <img id="roundImg" alt="Картинка раунда" class="hidden">
+    </div>
+    <button class="btn ghost" id="reloadImgBtn" style="margin-top:10px" hidden>🔄 Перезагрузить картинку</button>
+  </div>
+
+  <div class="card">
+    <textarea id="guessInput" placeholder="Опишите картинку так, как будто пишете промпт для нейросети: объекты, стиль, свет, атмосфера…"></textarea>
+    <div style="margin-top:10px; display:flex; gap:8px;">
+      <button class="btn big" id="judgeBtn">Оценить промпт</button>
+    </div>
+    <div class="judge-status hidden" id="judgeStatus">
+      <div class="spinner"></div>
+      <div>Нейросеть-судья сравнивает ваш промпт с эталоном…</div>
+    </div>
+    <div class="result hidden" id="result">
+      <div class="score-row">
+        <div class="score-num" id="scoreNum">0</div>
+        <div class="score-label">из 100<br><span id="attemptInfo"></span></div>
+      </div>
+      <div class="judge-comment" id="judgeComment"></div>
+      <div class="tag-label">✅ Угадано:</div>
+      <div class="tag-row" id="matchedRow"></div>
+      <div class="tag-label">❌ Упущено:</div>
+      <div class="tag-row" id="missedRow"></div>
+      <details class="reference" id="referenceBox">
+        <summary>Показать эталонный промпт</summary>
+        <p id="referenceText"></p>
+      </details>
+    </div>
+    <div class="note">Можно пробовать несколько раз — сохраняется лучший результат раунда. Совпадение по смыслу важнее точных слов: русский или английский — не важно.</div>
+  </div>
+
+  <div class="card">
+    <div class="round-title"><b>Ваши результаты</b></div>
+    <div class="history" id="history"></div>
+  </div>
+</div>
+
+<div class="tv-screen hidden" id="tvScreen">
+  <div class="tv-top">
+    <div class="tv-round" id="tvRound">Раунд <span>1</span>/10</div>
+    <div class="tv-timer" id="tvTimer">1:30</div>
+    <div class="tv-controls">
+      <button class="btn secondary" id="tvStartBtn">▶ Старт</button>
+      <button class="btn secondary" id="tvRevealBtn">👁 Эталон</button>
+      <button class="btn" id="tvNextBtn">Следующий раунд →</button>
+      <button class="btn secondary" id="tvExitBtn">✕ Выйти</button>
+    </div>
+  </div>
+  <div class="tv-stage">
+    <div class="img-wrap">
+      <div class="img-loading" id="tvImgLoading">
+        <div class="spinner"></div>
+        <div>ИИ рисует картинку…</div>
+      </div>
+      <img id="tvImg" alt="Картинка раунда" class="hidden">
+    </div>
+  </div>
+  <div class="tv-reveal hidden" id="tvReveal"><span class="rv-label">Эталонный промпт</span><span id="tvRevealText"></span></div>
+  <div class="tv-hint">Игроки открывают эту же ссылку на телефонах и выбирают тот же раунд — картинка у всех одинаковая</div>
+</div>
+
+<script>
+const MAIN_ROUNDS = [
+  { title: "Космический путешественник", prompt: "a cat astronaut floating in outer space holding a balloon shaped like planet Earth, pixar style, cinematic lighting, stars in background" },
+  { title: "Уют и снег за окном", prompt: "cozy winter cabin interior with a stone fireplace, decorated christmas tree, snow falling outside the window, warm golden light, watercolor style" },
+  { title: "Неожиданная встреча", prompt: "giant robot drinking tea in a japanese garden, cherry blossoms falling, sunset, studio ghibli style" },
+  { title: "Город под водой", prompt: "underwater city with glass domes and towers, schools of glowing fish swimming between buildings, futuristic, blue and teal palette" },
+  { title: "Небесный дракон", prompt: "a dragon made of northern lights flying over snowy mountains at night, fantasy digital art, vibrant colors" },
+  { title: "Полёт над старым городом", prompt: "vintage steampunk hot air balloon flying over victorian london, thick fog, brass and copper details, dramatic sky" },
+  { title: "Маленький повар", prompt: "a hedgehog chef cooking pancakes in a tiny forest kitchen, morning sunlight through trees, pixar style, cozy" },
+  { title: "Неоновый базар", prompt: "cyberpunk street food market at night, glowing neon signs, rain, puddle reflections, crowd with umbrellas, cinematic" },
+  { title: "Не по погоде", prompt: "a snowman wearing a hawaiian shirt and sunglasses surfing a big ocean wave, sunny day, photorealistic, funny" },
+  { title: "Время внутри времени", prompt: "grandfather clock with a magical glowing forest inside its open clock face, fireflies, detailed fantasy illustration" }
+];
+
+const BONUS_POOL = [
+  "a whale swimming through clouds above a sleeping city, dreamy, surreal art",
+  "a tiny dragon curled up inside a teacup, steam rising, macro photography, cozy",
+  "an octopus playing chess with an old lighthouse keeper, stormy sea, warm lamp light",
+  "a library inside a giant hollow tree, floating candles, spiral staircases, magical",
+  "a fox in a scarf riding a bicycle through an autumn forest, falling leaves, golden hour",
+  "a sandwich the size of a building on a city street, people looking up, photorealistic, funny",
+  "an old wizard tuning a piano that sprouts flowers, dusty attic, sunbeam, detailed illustration",
+  "a train station on a floating island, airships docking, sunset clouds, fantasy concept art",
+  "a penguin detective in a trench coat under rain in paris, noir style, black and white with red accents",
+  "a greenhouse on mars with glowing blue plants, astronaut watering them, sci-fi, cinematic"
+];
+
+const ROUND_COUNT = MAIN_ROUNDS.length;
+const STORAGE_KEY = "promptparty_scores_v1";
+
+let currentRound = null;
+let bestScores = loadScores();
+let judgeAbort = null;
+
+const $ = id => document.getElementById(id);
+
+function loadScores() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch { return {}; }
+}
+function saveScores() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(bestScores));
+}
+
+function imageUrl(prompt, seed) {
+  return "https://image.pollinations.ai/prompt/" + encodeURIComponent(prompt) +
+    "?width=1024&height=1024&seed=" + seed + "&nologo=true&model=flux";
+}
+
+function roundSeed(r) {
+  return 1000 + r.index * 137;
+}
+
+function roundKey(r) {
+  return r.bonus ? "bonus_" + r.seed : "main_" + r.index;
+}
+
+function setRound(index, bonus) {
+  if (bonus) {
+    const poolIndex = Math.floor(Math.random() * BONUS_POOL.length);
+    currentRound = { index: index, bonus: true, poolIndex, seed: Math.floor(Math.random() * 99999),
+      title: "Случайный раунд", prompt: BONUS_POOL[poolIndex] };
+  } else {
+    currentRound = { index: index, bonus: false, title: MAIN_ROUNDS[index].title, prompt: MAIN_ROUNDS[index].prompt };
+  }
+  currentRound.url = imageUrl(currentRound.prompt, currentRound.seed);
+  renderRoundBar();
+  renderRound();
+}
+
+function renderRoundBar() {
+  const bar = $("roundBar");
+  bar.innerHTML = "";
+  for (let i = 0; i < ROUND_COUNT; i++) {
+    const chip = document.createElement("button");
+    chip.className = "chip" + (currentRound && !currentRound.bonus && currentRound.index === i ? " active" : "") + (bestScores["main_" + i] != null ? " done" : "");
+    chip.textContent = i + 1;
+    chip.onclick = () => setRound(i, false);
+    bar.appendChild(chip);
+  }
+  const bonusChip = document.createElement("button");
+  bonusChip.className = "chip" + (currentRound && currentRound.bonus ? " active" : "");
+  bonusChip.textContent = "🎲 Ещё";
+  bonusChip.onclick = () => setRound(0, true);
+  bar.appendChild(bonusChip);
+}
+
+function renderRound() {
+  const r = currentRound;
+  const num = r.bonus ? "🎲" : (r.index + 1) + "/" + ROUND_COUNT;
+  const best = bestScores[roundKey(r)];
+  $("roundTitle").innerHTML = "Раунд <b>" + num + "</b> — " + r.title +
+    (best != null ? " · ваш лучший результат: <b>" + best + "</b>" : "");
+  $("guessInput").value = "";
+  $("judgeBtn").disabled = false;
+  $("judgeBtn").textContent = "Оценить промпт";
+  $("judgeStatus").classList.add("hidden");
+  $("result").classList.add("hidden");
+  $("referenceBox").open = false;
+  $("referenceText").textContent = r.prompt;
+
+  const img = $("roundImg");
+  const loading = $("imgLoading");
+  $("reloadImgBtn").hidden = true;
+  loading.classList.remove("hidden");
+  loading.querySelector("div:last-child").innerHTML = "ИИ рисует картинку…<br>это займёт 5–20 секунд";
+  img.classList.add("hidden");
+  img.onload = () => { img.classList.remove("hidden"); loading.classList.add("hidden"); };
+  img.onerror = () => {
+    loading.innerHTML = '<div class="img-error">Не удалось загрузить картинку 😿<br>Проверьте интернет и попробуйте ещё раз</div>';
+    $("reloadImgBtn").hidden = false;
+  };
+  img.src = r.url;
+
+  $("tvRound").innerHTML = (r.bonus ? "Раунд <span>🎲</span>" : "Раунд <span>" + (r.index + 1) + "</span>/" + ROUND_COUNT) + " — " + r.title;
+  $("tvReveal").classList.add("hidden");
+  $("tvRevealText").textContent = r.prompt;
+  const tvImg = $("tvImg");
+  const tvLoading = $("tvImgLoading");
+  tvLoading.classList.remove("hidden");
+  tvImg.classList.add("hidden");
+  tvImg.onload = () => { tvImg.classList.remove("hidden"); tvLoading.classList.add("hidden"); };
+  tvImg.onerror = () => { tvLoading.innerHTML = '<div class="img-error">Ошибка загрузки картинки</div>'; };
+  if (tvImg.src !== r.url) tvImg.src = r.url;
+
+  renderHistory();
+}
+
+function renderHistory() {
+  const h = $("history");
+  h.innerHTML = "";
+  let total = 0;
+  const rows = [];
+  for (let i = 0; i < ROUND_COUNT; i++) {
+    const s = bestScores["main_" + i];
+    if (s != null) { total += s; rows.push({ label: (i + 1) + ". " + MAIN_ROUNDS[i].title, score: s }); }
+  }
+  for (const [k, v] of Object.entries(bestScores)) {
+    if (k.startsWith("bonus_")) { total += v; rows.push({ label: "🎲 Случайный раунд", score: v }); }
+  }
+  rows.sort((a, b) => a.label.localeCompare(b.label, "ru"));
+  if (!rows.length) {
+    h.innerHTML = '<div class="history-row"><span>Пока пусто — сыграйте первый раунд!</span></div>';
+  } else {
+    for (const row of rows) {
+      const div = document.createElement("div");
+      div.className = "history-row";
+      div.innerHTML = "<span>" + row.label + "</span><b>" + row.score + "</b>";
+      h.appendChild(div);
+    }
+  }
+  $("totalScore").textContent = total;
+}
+
+function animateScore(target) {
+  const el = $("scoreNum");
+  const start = performance.now();
+  const dur = 900;
+  function tick(now) {
+    const t = Math.min(1, (now - start) / dur);
+    const eased = 1 - Math.pow(1 - t, 3);
+    el.textContent = Math.round(eased * target);
+    if (t < 1) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+
+function fillTags(rowId, items, cls) {
+  const row = $(rowId);
+  row.innerHTML = "";
+  if (!items || !items.length) {
+    const t = document.createElement("span");
+    t.className = "tag " + cls;
+    t.textContent = "—";
+    row.appendChild(t);
+    return;
+  }
+  for (const it of items.slice(0, 8)) {
+    const t = document.createElement("span");
+    t.className = "tag " + cls;
+    t.textContent = it;
+    row.appendChild(t);
+  }
+}
+
+async function judgeGuess() {
+  const guess = $("guessInput").value.trim();
+  if (!guess) { $("guessInput").focus(); return; }
+  const r = currentRound;
+  judgeAbort = new AbortController();
+  const timeout = setTimeout(() => judgeAbort.abort(), 45000);
+  $("judgeBtn").disabled = true;
+  $("judgeStatus").classList.remove("hidden");
+  $("result").classList.add("hidden");
+
+  const system = 'Ты — судья игры "угадай промпт". Игрок видел картинку, сгенерированную по эталонному промпту, и написал свой вариант. Сравни их по смыслу: объекты, стиль, свет, атмосфера, детали. Язык ответа не важен, перефразирование допустимо. Верни СТРОГО валидный JSON без markdown и без лишнего текста: {"score": число 0-100, "matched": ["совпавшие детали"], "missed": ["важные упущенные детали"], "comment": "короткая живая оценка на русском, 1-2 предложения"}. 0 — ничего общего, 50 — основная идея угадана, 90+ — почти полное совпадение.';
+  const user = "Эталонный промпт: " + r.prompt + "\n\nПромпт игрока: " + guess;
+
+  let data = null;
+  const askJudge = async (url, options) => {
+    const res = await fetch(url, options);
+    const text = await res.text();
+    if (!res.ok) {
+      let waitSec = 0;
+      try {
+        const err = JSON.parse(text);
+        if (err && err.error && err.error.code === "FREE_LIMIT") {
+          const m = String(err.error.message || "").match(/after (\d+)s/);
+          waitSec = m ? parseInt(m[1], 10) + 2 : 47;
+        }
+      } catch {}
+      const e = new Error("judge_failed");
+      e.waitSec = waitSec;
+      throw e;
+    }
+    if (url.indexOf("/openai") !== -1) {
+      const json = JSON.parse(text);
+      return extractJson(json.choices && json.choices[0] && json.choices[0].message ? json.choices[0].message.content : "");
+    }
+    return extractJson(text);
+  };
+
+  const judgePayload = {
+    model: "openai-fast",
+    messages: [
+      { role: "system", content: system },
+      { role: "user", content: user }
+    ]
+  };
+
+  try {
+    data = await askJudge("https://text.pollinations.ai/openai", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: judgeAbort.signal,
+      body: JSON.stringify(judgePayload)
+    });
+  } catch (e) {
+    if (e.waitSec && e.waitSec > 0) {
+      for (let left = e.waitSec; left > 0; left -= 5) {
+        $("judgeStatus").querySelector("div:last-child").textContent =
+          "Бесплатный судья занят — подождите " + left + " сек…";
+        await new Promise(r => setTimeout(r, Math.min(5000, left * 1000)));
+        if (judgeAbort.signal.aborted) break;
+      }
+    }
+    if (!judgeAbort.signal.aborted) {
+      try {
+        data = await askJudge("https://text.pollinations.ai/openai", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: judgeAbort.signal,
+          body: JSON.stringify(judgePayload)
+        });
+      } catch (e2) {
+        try {
+          data = await askJudge("https://text.pollinations.ai/" + encodeURIComponent(system + "\n\n" + user) + "?model=openai-fast", { signal: judgeAbort.signal });
+        } catch (e3) {}
+      }
+    }
+  }
+  clearTimeout(timeout);
+  $("judgeStatus").classList.add("hidden");
+  $("judgeBtn").disabled = false;
+
+  if (!data || typeof data.score !== "number") {
+    $("judgeBtn").textContent = "Повторить оценку";
+    alert("Судья не ответил. Проверьте интернет и попробуйте ещё раз.");
+    return;
+  }
+
+  const score = Math.max(0, Math.min(100, Math.round(data.score)));
+  const key = roundKey(r);
+  const prev = bestScores[key];
+  const attempts = (r.attempts = (r.attempts || 0) + 1);
+  const isBest = prev == null || score > prev;
+  if (isBest) { bestScores[key] = score; saveScores(); }
+
+  $("result").classList.remove("hidden");
+  animateScore(score);
+  $("attemptInfo").textContent = "попытка " + attempts + (isBest ? " · новый лучший результат!" : " · лучший: " + bestScores[key]);
+  $("judgeComment").textContent = data.comment || "";
+  fillTags("matchedRow", data.matched, "hit");
+  fillTags("missedRow", data.missed, "miss");
+  renderRoundBar();
+  renderHistory();
+}
+
+function extractJson(text) {
+  if (!text) return null;
+  let t = String(text).trim();
+  t = t.replace(/```json|```/g, "");
+  const start = t.indexOf("{");
+  const end = t.lastIndexOf("}");
+  if (start === -1 || end === -1) return null;
+  try { return JSON.parse(t.slice(start, end + 1)); } catch { return null; }
+}
+
+const timer = { total: 90, left: 90, running: false, int: null };
+function renderTimer() {
+  const m = Math.floor(timer.left / 60);
+  const s = timer.left % 60;
+  $("tvTimer").textContent = m + ":" + String(s).padStart(2, "0");
+  $("tvTimer").classList.toggle("warn", timer.left <= 10);
+}
+function startTimer() {
+  if (timer.running) {
+    clearInterval(timer.int);
+    timer.running = false;
+    $("tvStartBtn").textContent = "▶ Продолжить";
+    return;
+  }
+  timer.running = true;
+  $("tvStartBtn").textContent = "⏸ Пауза";
+  timer.int = setInterval(() => {
+    timer.left--;
+    renderTimer();
+    if (timer.left <= 0) { clearInterval(timer.int); timer.running = false; $("tvStartBtn").textContent = "▶ Старт"; }
+  }, 1000);
+}
+function resetTimer(seconds) {
+  clearInterval(timer.int);
+  timer.running = false;
+  timer.total = seconds;
+  timer.left = seconds;
+  $("tvStartBtn").textContent = "▶ Старт";
+  renderTimer();
+}
+
+function enterTv() {
+  $("phoneApp").classList.add("hidden");
+  $("tvScreen").classList.remove("hidden");
+  document.body.classList.add("tv");
+  if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+  resetTimer(90);
+}
+function exitTv() {
+  $("tvScreen").classList.add("hidden");
+  $("phoneApp").classList.remove("hidden");
+  document.body.classList.remove("tv");
+  clearInterval(timer.int);
+  if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+}
+
+$("judgeBtn").onclick = judgeGuess;
+$("tvBtn").onclick = enterTv;
+$("tvExitBtn").onclick = exitTv;
+$("tvStartBtn").onclick = startTimer;
+$("tvNextBtn").onclick = () => {
+  const next = currentRound.bonus ? 0 : (currentRound.index + 1) % ROUND_COUNT;
+  setRound(next, false);
+  resetTimer(90);
+};
+$("tvRevealBtn").onclick = () => $("tvReveal").classList.toggle("hidden");
+$("tvTimer").onclick = () => resetTimer(90);
+$("tvTimer").oncontextmenu = e => { e.preventDefault(); resetTimer(120); };
+$("reloadImgBtn").onclick = () => renderRound();
+
+if (new URLSearchParams(location.search).get("tv") === "1") enterTv();
+setRound(0, false);
+</script>
+</body>
+</html>
