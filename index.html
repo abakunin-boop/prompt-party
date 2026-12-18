@@ -459,6 +459,12 @@
 </div>
 
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@4.3.7/dist/mqtt.min.js"></script>
+<script>
+if (typeof mqtt === "undefined") {
+  document.write('<script src="https://unpkg.com/mqtt@4.3.7/dist/mqtt.min.js"><\/script>');
+}
+</script>
 <script>
 const MAIN_ROUNDS = [
   { title: "Космический путешественник", prompt: "a cat astronaut floating in outer space holding a balloon shaped like planet Earth, pixar style, cinematic lighting", ru: ["кот", "космонавт", "космос", "невесомость", "шарик", "земля", "планета", "мультфильм", "звёзды", "свет"] },
@@ -1202,6 +1208,8 @@ let tvPeer = null;
 let phonePeer = null;
 let phoneConn = null;
 let tvBus = null;
+let tvMqtt = null;
+let mqttClient = null;
 let tvCode = Math.floor(1000 + Math.random() * 9000);
 let phoneVia = null;
 let connectedCode = null;
@@ -1277,6 +1285,7 @@ function initTvPeer() {
 }
 
 function startTvBus() {
+  startTvMqtt();
   if (tvBus) return;
   let after = "";
   const poll = async () => {
@@ -1298,6 +1307,21 @@ function startTvBus() {
   };
   poll();
   tvBus = setInterval(poll, 2500);
+}
+
+function startTvMqtt() {
+  if (tvMqtt || typeof mqtt === "undefined") return;
+  try {
+    tvMqtt = mqtt.connect("wss://broker.emqx.io:8084/mqtt", { reconnectPeriod: 4000, connectTimeout: 8000 });
+    tvMqtt.on("connect", () => {
+      tvMqtt.subscribe("kolupaevka/" + tvCode);
+      $("tvPairCode").textContent = "Код ТВ: " + tvCode + " · канал активен";
+    });
+    tvMqtt.on("message", (t, payload) => {
+      try { handleTvData(JSON.parse(payload.toString())); } catch {}
+    });
+    tvMqtt.on("error", () => {});
+  } catch {}
 }
 
 function connectTv() {
@@ -1334,12 +1358,21 @@ function sendTv(msg) {
   if (phoneVia === "peer" && phoneConn && phoneConn.open) {
     try { phoneConn.send(msg); return; } catch {}
   }
-  if (phoneVia && connectedCode) {
-    fetch("https://ntfy.sh/kolupaevka-bus-" + connectedCode, {
-      method: "POST",
-      body: JSON.stringify(msg)
-    }).catch(() => {});
-  }
+  if (phoneVia && connectedCode) busPublish(msg);
+}
+function busPublish(msg) {
+  const body = JSON.stringify(msg);
+  try {
+    if (typeof mqtt !== "undefined") {
+      if (!mqttClient) {
+        mqttClient = mqtt.connect("wss://broker.emqx.io:8084/mqtt", { reconnectPeriod: 4000, connectTimeout: 8000 });
+        mqttClient.on("error", () => {});
+      }
+      const pub = () => { try { mqttClient.publish("kolupaevka/" + connectedCode, body); } catch {} };
+      if (mqttClient.connected) pub(); else mqttClient.once("connect", pub);
+    }
+  } catch {}
+  fetch("https://ntfy.sh/kolupaevka-bus-" + connectedCode, { method: "POST", body: body }).catch(() => {});
 }
 function newVariant() {
   currentRound.seed = Math.floor(Math.random() * 999999);
