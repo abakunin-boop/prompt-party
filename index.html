@@ -1073,6 +1073,25 @@ function renderLeaderboard() {
 
 let partyJudgeToken = 0;
 let partyHostScoreSet = false;
+let turnJudgeScore = null;
+let turnHostScore = null;
+let turnPlayerName = null;
+let turnPlayerUrl = null;
+let turnGuessText = null;
+
+function updateTurnScores() {
+  const finalScore = turnHostScore != null ? turnHostScore : turnJudgeScore;
+  if (finalScore != null) {
+    animateScore($("pScoreNum"), finalScore);
+    const parts = [];
+    if (turnJudgeScore != null) parts.push("🤖 судья: " + turnJudgeScore);
+    if (turnHostScore != null) parts.push("✋ ведущий: " + turnHostScore);
+    $("pAttemptInfo").innerHTML = parts.join(" · ") + (turnPlayerName ? " · " + escapeHtml(turnPlayerName) : "");
+  }
+  if (gameStarted && turnPlayerUrl && currentRound) {
+    sendTv({ type: "playerImage", original: currentRound.url, player: turnPlayerUrl, score: turnJudgeScore, hostScore: turnHostScore, name: turnPlayerName, text: turnGuessText });
+  }
+}
 
 function savePartyScore(player, round, score) {
   const key = roundKey(round);
@@ -1096,6 +1115,10 @@ async function partyJudge() {
   const r = currentRound;
   const token = ++partyJudgeToken;
   partyHostScoreSet = false;
+  turnJudgeScore = null;
+  turnHostScore = null;
+  turnPlayerName = player;
+  turnGuessText = guess;
   $("partyJudgeBtn").disabled = true;
   $("partyStatus").classList.remove("hidden");
   $("partyStatus").querySelector("div:last-child").textContent = "Игрок " + player + ", рисуем по описанию…";
@@ -1114,27 +1137,28 @@ async function partyJudge() {
   $("pMatchedRow").innerHTML = "";
   $("pMissedRow").innerHTML = "";
   if (okUrl) {
+    turnPlayerUrl = okUrl;
     $("pPlayerImgWrap").classList.remove("hidden");
     $("pPlayerImg").src = okUrl;
   } else {
+    turnPlayerUrl = null;
     $("pPlayerImgWrap").classList.add("hidden");
   }
   $("hostScoreBox").classList.remove("hidden");
   $("hostScoreInput").value = "";
   $("nextTurnBtn").textContent = turnIdx === players.length - 1 ? "Следующий раунд →" : "Следующий игрок →";
-  if (gameStarted) sendTv({ type: "playerImage", original: r.url, player: okUrl, score: null, name: player, text: guess });
+  if (gameStarted) sendTv({ type: "playerImage", original: r.url, player: okUrl, score: null, hostScore: null, name: player, text: guess });
 
   const data = await judgeAttemptScore(r, guess, okUrl, null);
   if (token !== partyJudgeToken || partyHostScoreSet) return;
   if (!data || typeof data.score !== "number") return;
   const score = Math.max(0, Math.min(100, Math.round(data.score)));
+  turnJudgeScore = score;
   savePartyScore(player, r, score);
-  animateScore($("pScoreNum"), score);
-  $("pAttemptInfo").innerHTML = (data.offline ? "офлайн-оценка · " : "") + "из 100 · " + escapeHtml(player) + " · свою оценку можно поставить ниже";
   $("pJudgeComment").textContent = data.comment || "";
   fillTags("pMatchedRow", data.matched, "hit");
   fillTags("pMissedRow", data.missed, "miss");
-  if (gameStarted) sendTv({ type: "playerImage", original: r.url, player: okUrl, score: score, name: player, text: guess });
+  updateTurnScores();
 }
 
 function changeRound(setter) {
@@ -1261,11 +1285,18 @@ let tvCode = Math.floor(1000 + Math.random() * 9000);
 let phoneVia = null;
 let connectedCode = null;
 
-function showTvCompare(originalUrl, playerUrl, score, name, text) {
+function showTvCompare(originalUrl, playerUrl, score, hostScore, name, text) {
   $("tvOriginalImg").src = originalUrl;
   $("tvPlayerImg").src = playerUrl;
   $("tvCompareLabel").textContent = name ? name : "Версия игрока";
-  $("tvScore").textContent = "Похожесть: " + (score != null ? Math.round(score) : "?") + "/100";
+  const final = hostScore != null ? hostScore : score;
+  if (final != null) {
+    let s = "Похожесть: " + Math.round(final) + "/100";
+    if (hostScore != null && score != null) s += " (🤖 судья: " + Math.round(score) + ")";
+    $("tvScore").textContent = s;
+  } else {
+    $("tvScore").textContent = "Ожидание оценки…";
+  }
   $("tvScore").classList.remove("hidden");
   if (text) {
     $("tvPlayerText").textContent = "«" + text + "»";
@@ -1313,7 +1344,7 @@ function handleTvData(d) {
     $("tvHeroStage").classList.add("hidden");
     exitTvCompare();
   } else if (d.type === "playerImage" && d.player) {
-    showTvCompare(d.original, d.player, d.score, d.name, d.text);
+    showTvCompare(d.original, d.player, d.score, d.hostScore, d.name, d.text);
   }
 }
 function initTvPeer() {
@@ -1527,11 +1558,10 @@ $("hostScoreBtn").onclick = () => {
   if (!player || $("hostScoreInput").value === "" || isNaN(raw)) { $("hostScoreInput").focus(); return; }
   const v = Math.max(0, Math.min(100, Math.round(raw)));
   partyHostScoreSet = true;
+  turnHostScore = v;
   savePartyScore(player, currentRound, v);
-  animateScore($("pScoreNum"), v);
-  $("pAttemptInfo").innerHTML = "оценка ведущего · из 100 · " + escapeHtml(player);
   $("hostScoreBox").classList.add("hidden");
-  if (gameStarted) sendTv({ type: "playerImage", original: currentRound.url, player: $("pPlayerImg").src, score: v, name: player, text: $("partyTranscript").value.trim() });
+  updateTurnScores();
 };
 $("nextTurnBtn").onclick = nextTurn;
 $("clearPartyBtn").onclick = () => {
