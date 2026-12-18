@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Prompt Party 🎄 — угадай промпт</title>
+<title>Колупаевка — С Новым Годом! 🎄</title>
+<link rel="icon" type="image/png" href="assets/favicon.png">
 <style>
   :root {
     --bg: #0d0f1a;
@@ -33,6 +34,8 @@
   header.app-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
   .logo { font-size: 20px; font-weight: 800; letter-spacing: -0.3px; }
   .logo span { color: var(--accent); }
+  .tagline { font-size: 12px; color: var(--muted); margin-top: 1px; }
+  .hero { width: 100%; border-radius: 16px; border: 1px solid #262b4d; display: block; margin-bottom: 14px; }
   .header-btns { display: flex; gap: 8px; }
 
   .btn {
@@ -134,6 +137,10 @@
   .lb-row { display: flex; justify-content: space-between; align-items: center; font-size: 15px; padding: 8px 2px; border-bottom: 1px dashed #262b4d; }
   .lb-row b { font-size: 18px; color: var(--gold); }
 
+  .player-img-wrap img { width: 100%; border-radius: 12px; margin-top: 12px; display: block; }
+  .img-caption { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .tv-forbidden { text-align: center; color: var(--bad); font-size: 3.4vmin; font-weight: 700; }
+
   /* ---------- TV mode ---------- */
   body.tv { background: #05060c; }
   .tv-screen { position: fixed; inset: 0; display: flex; flex-direction: column; padding: 3vmin; gap: 2vmin; }
@@ -154,6 +161,20 @@
   .tv-reveal .rv-label { display: block; font-size: 2.6vmin; color: var(--muted); font-weight: 500; margin-bottom: 1vmin; }
   .tv-hint { text-align: center; color: var(--muted); font-size: 2.4vmin; }
 
+  .tv-compare { display: flex; gap: 2vmin; height: 100%; width: 100%; align-items: center; justify-content: center; }
+  .tv-compare .img-wrap { height: 100%; width: auto; flex: 1; min-width: 0; aspect-ratio: auto; }
+  .tv-compare img { width: 100%; height: 100%; object-fit: contain; }
+  .tv-label { position: absolute; top: 1.5vmin; left: 1.5vmin; background: rgba(5,6,12,.72); color: #fff; padding: .8vmin 2vmin; border-radius: 1.2vmin; font-size: 3vmin; font-weight: 700; z-index: 2; }
+  .tv-label.accent { color: var(--accent2); }
+
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(3,4,10,.78); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+  .modal { background: var(--card); border: 1px solid #262b4d; border-radius: 18px; max-width: 540px; width: 100%; max-height: 84vh; overflow-y: auto; padding: 22px; }
+  .modal-title { font-size: 20px; font-weight: 800; margin-bottom: 12px; }
+  .modal h4 { font-size: 15px; margin: 14px 0 6px; color: var(--accent2); }
+  .modal p, .modal li { font-size: 14px; line-height: 1.55; color: var(--text); }
+  .modal ol, .modal ul { padding-left: 20px; margin: 4px 0; }
+  .modal li { margin: 4px 0; }
+
   @media (min-width: 900px) {
     .app { max-width: 640px; padding-top: 32px; }
   }
@@ -163,13 +184,19 @@
 
 <div class="app" id="phoneApp">
   <header class="app-header">
-    <div class="logo">Prompt <span>Party</span> 🎄</div>
+    <div>
+      <div class="logo">Колупаевка <span>🎄</span></div>
+      <div class="tagline">С Новым Годом!</div>
+    </div>
     <div class="header-btns">
       <button class="btn ghost" id="partyBtn" title="Режим компании: микрофон и счёт">🎉 Компания</button>
+      <button class="btn ghost" id="helpBtn" title="Как играть">❓</button>
       <button class="btn ghost" id="settingsBtn" title="API-ключ судьи">⚙️</button>
       <button class="btn ghost" id="tvBtn" title="Режим для телевизора">📺 ТВ</button>
     </div>
   </header>
+
+  <img class="hero" src="assets/hero.jpg" alt="Новый год в Колупаевке — медведи у ёлок">
 
   <div class="total-bar">
     <div class="t-label">Всего баллов</div>
@@ -209,6 +236,10 @@
       <div class="tag-row" id="matchedRow"></div>
       <div class="tag-label">❌ Упущено:</div>
       <div class="tag-row" id="missedRow"></div>
+      <div class="player-img-wrap hidden" id="playerImgWrap">
+        <img id="playerImg" alt="Картинка по описанию игрока">
+        <div class="img-caption">🖼 Так ИИ нарисовал описание игрока — сравните с оригиналом выше</div>
+      </div>
       <details class="reference" id="referenceBox">
         <summary>Показать эталонный промпт</summary>
         <p id="referenceText"></p>
@@ -228,10 +259,13 @@
     <button class="btn ghost" id="partyBackBtn">← Игра</button>
     <div class="logo">🎉 Компания</div>
     <div class="header-btns">
+      <button class="btn ghost" id="partyHelpBtn" title="Как играть">❓</button>
       <button class="btn ghost" id="partySettingsBtn" title="API-ключ судьи">⚙️</button>
       <button class="btn ghost" id="partyTvBtn">📺 ТВ</button>
     </div>
   </header>
+
+  <img class="hero" src="assets/hero.jpg" alt="Новый год в Колупаевке — медведи у ёлок">
 
   <div class="card">
     <div class="round-title"><b>Игроки</b> — добавьте всех, кто играет</div>
@@ -247,10 +281,21 @@
     <div class="rn-label" id="partyRoundLabel"></div>
     <button class="btn secondary" id="partyNextBtn">→</button>
     <button class="btn secondary" id="partyBonusBtn" title="Случайный раунд">🎲</button>
+    <button class="btn secondary" id="partyFreeBtn" title="Свободный раунд: свой секретный промпт">✏️</button>
+  </div>
+
+  <div class="card">
+    <div class="round-title"><b>Связь с телевизором</b> — введите 4 цифры с экрана ТВ</div>
+    <div style="display:flex; gap:8px;">
+      <input id="tvCodeInput" placeholder="Код ТВ" inputmode="numeric" maxlength="4">
+      <button class="btn" id="tvConnectBtn">🔗 Подключить</button>
+    </div>
+    <div class="mic-hint" id="tvConnStatus" style="margin-top:6px;">После подключения раунды и картинки игроков будут сами появляться на ТВ</div>
   </div>
 
   <div class="card">
     <div class="round-title">Картинка — на телевизоре. Телефон только слушает:</div>
+    <div class="mic-hint" id="partyForbidden" style="margin-bottom:4px;"></div>
     <div class="turn-name">Отвечает: <span id="turnName">—</span></div>
     <button class="mic-btn" id="micBtn">🎤</button>
     <div class="mic-hint" id="micHint">Нажмите и говорите описание картинки — оно превратится в текст</div>
@@ -270,6 +315,10 @@
       <div class="tag-row" id="pMatchedRow"></div>
       <div class="tag-label">❌ Упущено:</div>
       <div class="tag-row" id="pMissedRow"></div>
+      <div class="player-img-wrap hidden" id="pPlayerImgWrap">
+        <img id="pPlayerImg" alt="Картинка по описанию игрока">
+        <div class="img-caption">🖼 Так ИИ нарисовал описание игрока — сравните с оригиналом на ТВ</div>
+      </div>
     </div>
     <button class="btn big secondary hidden" id="nextTurnBtn" style="margin-top:10px;">Следующий игрок →</button>
   </div>
@@ -278,6 +327,40 @@
     <div class="round-title"><b>Таблица результатов</b></div>
     <div id="partyLeaderboard"></div>
     <button class="btn ghost" id="clearPartyBtn" style="margin-top:10px;">Сбросить результаты партии</button>
+  </div>
+</div>
+
+<div class="modal-backdrop hidden" id="helpModal">
+  <div class="modal">
+    <div class="modal-title">Как играть 🎄</div>
+    <h4>Подготовка (5 минут)</h4>
+    <ol>
+      <li><b>Телевизор:</b> откройте игру, нажмите 📺 ТВ — картинка на весь экран, внизу появится <b>код ТВ</b> (4 цифры).</li>
+      <li><b>Телефон ведущего:</b> та же ссылка → 🎉 Компания → добавьте имена игроков.</li>
+      <li>На телефоне введите код ТВ и нажмите 🔗 Подключить — теперь раунды и картинки игроков сами появляются на экране.</li>
+      <li>Совет: нажмите ⚙️ и вставьте бесплатный API-ключ Pollinations — судья будет отвечать без пауз.</li>
+    </ol>
+    <h4>Ход игры (по очереди)</h4>
+    <ol>
+      <li>На ТВ — картинка раунда и 🚫 <b>запрещённые слова</b> (самые очевидные).</li>
+      <li>Ведущий жмёт 🎤, игрок <b>говорит описание</b> картинки — речь превращается в текст (Chrome), можно подправить руками.</li>
+      <li>«Оценить ответ»: если сказано запрещённое слово — ответ не принимается, переформулируйте.</li>
+      <li>ИИ <b>рисует картинку по описанию игрока</b>, судья сравнивает её с оригиналом и ставит 0–100.</li>
+      <li>На ТВ — две картинки рядом: оригинал и версия игрока. Все сравнивают и смеются, ход переходит дальше.</li>
+    </ol>
+    <h4>Режимы раундов</h4>
+    <ul>
+      <li><b>1–10</b> — тематические раунды.</li>
+      <li><b>🎲</b> — случайный раунд из запасной коллекции.</li>
+      <li><b>✏️ Свободный</b> — ведущий сам придумывает секретный промпт (можно по-русски), ИИ рисует по нему, запрещённые слова подберутся автоматически. Игроки видят только картинку.</li>
+    </ul>
+    <h4>Если что-то не работает</h4>
+    <ul>
+      <li>Судья недоступен? Включится офлайн-оценка по ключевым словам — игра не прервётся.</li>
+      <li>Голосовой ввод лучше всего работает в Chrome (Android/ПК); в iPhone — только текстом.</li>
+      <li>После 10 раундов — таблица результатов с 🥇🥈🥉 на пульте.</li>
+    </ul>
+    <button class="btn big" id="helpCloseBtn" style="margin-top:14px;">Понятно, играем!</button>
   </div>
 </div>
 
@@ -292,7 +375,7 @@
       <button class="btn secondary" id="tvExitBtn">✕ Выйти</button>
     </div>
   </div>
-  <div class="tv-stage">
+  <div class="tv-stage" id="tvStageSingle">
     <div class="img-wrap">
       <div class="img-loading" id="tvImgLoading">
         <div class="spinner"></div>
@@ -301,10 +384,18 @@
       <img id="tvImg" alt="Картинка раунда" class="hidden">
     </div>
   </div>
+  <div class="tv-stage hidden" id="tvCompare">
+    <div class="tv-compare">
+      <div class="img-wrap"><div class="tv-label">Оригинал</div><img id="tvOriginalImg" alt="Оригинал"></div>
+      <div class="img-wrap"><div class="tv-label accent" id="tvCompareLabel">Версия игрока</div><img id="tvPlayerImg" alt="Версия игрока"></div>
+    </div>
+  </div>
   <div class="tv-reveal hidden" id="tvReveal"><span class="rv-label">Эталонный промпт</span><span id="tvRevealText"></span></div>
-  <div class="tv-hint">Игроки открывают эту же ссылку на телефонах и выбирают тот же раунд — картинка у всех одинаковая</div>
+  <div class="tv-forbidden" id="tvForbidden"></div>
+  <div class="tv-hint"><span id="tvPairCode"></span> · Игроки отвечают голосом в «режиме компании» на телефоне ведущего</div>
 </div>
 
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 const MAIN_ROUNDS = [
   { title: "Космический путешественник", prompt: "a cat astronaut floating in outer space holding a balloon shaped like planet Earth, pixar style, cinematic lighting", ru: ["кот", "космонавт", "космос", "невесомость", "шарик", "земля", "планета", "мультфильм", "звёзды", "свет"] },
@@ -358,7 +449,21 @@ function roundSeed(r) {
 }
 
 function roundKey(r) {
+  if (r.free) return "free_" + r.seed;
   return r.bonus ? "bonus_" + r.seed : "main_" + r.index;
+}
+
+function makeFreeRound(text) {
+  const words = [...new Set(tokenize(text))].sort((a, b) => b.length - a.length);
+  return { index: 0, bonus: false, free: true, seed: Math.floor(Math.random() * 999999),
+    title: "Свободный раунд", prompt: text, ru: words.slice(0, 8) };
+}
+
+function applyRound(r) {
+  r.url = imageUrl(r.prompt, r.seed);
+  currentRound = r;
+  renderRoundBar();
+  renderRound();
 }
 
 function setRound(index, bonus) {
@@ -369,9 +474,7 @@ function setRound(index, bonus) {
   } else {
     currentRound = { index: index, bonus: false, title: MAIN_ROUNDS[index].title, prompt: MAIN_ROUNDS[index].prompt };
   }
-  currentRound.url = imageUrl(currentRound.prompt, currentRound.seed);
-  renderRoundBar();
-  renderRound();
+  applyRound(currentRound);
 }
 
 function renderRoundBar() {
@@ -393,13 +496,15 @@ function renderRoundBar() {
 
 function renderRound() {
   const r = currentRound;
-  const num = r.bonus ? "🎲" : (r.index + 1) + "/" + ROUND_COUNT;
+  const num = r.free ? "🎨" : (r.bonus ? "🎲" : (r.index + 1) + "/" + ROUND_COUNT);
   const best = bestScores[roundKey(r)];
+  const forbidden = getForbidden(r);
   $("roundTitle").innerHTML = "Раунд <b>" + num + "</b> — " + r.title +
-    (best != null ? " · ваш лучший результат: <b>" + best + "</b>" : "");
+    (best != null ? " · ваш лучший результат: <b>" + best + "</b>" : "") +
+    (forbidden.length ? " · 🚫 нельзя: " + forbidden.join(", ") : "");
   $("guessInput").value = "";
   $("judgeBtn").disabled = false;
-  $("judgeBtn").textContent = "Оценить промпт";
+  $("judgeBtn").textContent = "Оценить ответ";
   $("judgeStatus").classList.add("hidden");
   $("result").classList.add("hidden");
   $("referenceBox").open = false;
@@ -418,7 +523,8 @@ function renderRound() {
   };
   img.src = r.url;
 
-  $("tvRound").innerHTML = (r.bonus ? "Раунд <span>🎲</span>" : "Раунд <span>" + (r.index + 1) + "</span>/" + ROUND_COUNT) + " — " + r.title;
+  $("tvRound").innerHTML = r.free ? "Раунд <span>🎨</span> — " + r.title : ((r.bonus ? "Раунд <span>🎲</span>" : "Раунд <span>" + (r.index + 1) + "</span>/" + ROUND_COUNT) + " — " + r.title);
+  $("tvForbidden").textContent = forbidden.length ? "🚫 Нельзя говорить: " + forbidden.join(", ") : "";
   $("tvReveal").classList.add("hidden");
   $("tvRevealText").textContent = r.prompt;
   const tvImg = $("tvImg");
@@ -488,15 +594,15 @@ function fillTags(rowId, items, cls) {
   }
 }
 
-async function judgeRequest(guess, statusEl) {
-  const r = currentRound;
+async function judgeRequest(round, guess, statusEl) {
+  const r = round;
   judgeAbort = new AbortController();
   const signal = judgeAbort.signal;
   const timeout = setTimeout(() => judgeAbort.abort(), 90000);
   const setStatus = t => { if (statusEl) statusEl.querySelector("div:last-child").textContent = t; };
 
-  const system = 'Ты — судья игры "угадай промпт". Игрок видел картинку, сгенерированную по эталонному промпту, и описал её своими словами (возможно, голосом, поэтому возможны оговорки). Сравни описание с эталоном по смыслу: объекты, стиль, свет, атмосфера, детали. Язык ответа не важен, перефразирование допустимо. Верни СТРОГО валидный JSON без markdown и без лишнего текста: {"score": число 0-100, "matched": ["совпавшие детали"], "missed": ["важные упущенные детали"], "comment": "короткая живая оценка на русском, 1-2 предложения"}. 0 — ничего общего, 50 — основная идея угадана, 90+ — почти полное совпадение.';
-  const user = "Эталонный промпт: " + r.prompt + "\n\nПромпт игрока: " + guess;
+  const system = 'Ты — судья игры. Игрок видел картинку, сгенерированную по эталонному промпту, и описал её своими словами (возможно, голосом, поэтому возможны оговорки). По описанию игрока ИИ нарисовал свою картинку. Сравни описание с эталоном по смыслу: объекты, стиль, свет, атмосфера, детали. Запрещённые слова игрок не использовал, поэтому их отсутствие — не ошибка. Язык ответа не важен, перефразирование допустимо. Верни СТРОГО валидный JSON без markdown и без лишнего текста: {"score": число 0-100, "matched": ["совпавшие детали"], "missed": ["важные упущенные детали"], "comment": "короткая живая оценка на русском, 1-2 предложения"}. 0 — ничего общего, 50 — основная идея угадана, 90+ — почти полное совпадение.';
+  const user = "Эталонный промпт: " + r.prompt + "\n\nОписание игрока: " + guess;
 
   const judgeKey = getJudgeKey();
   const authHeaders = judgeKey ? { "Authorization": "Bearer " + judgeKey } : {};
@@ -572,6 +678,64 @@ async function judgeRequest(guess, statusEl) {
   return data;
 }
 
+function loadImg(url, timeoutMs) {
+  return new Promise(resolve => {
+    const img = new Image();
+    const t = setTimeout(() => resolve(null), timeoutMs || 120000);
+    img.onload = () => { clearTimeout(t); resolve(url); };
+    img.onerror = () => { clearTimeout(t); resolve(null); };
+    img.src = url;
+  });
+}
+
+async function visionJudge(round, playerUrl) {
+  const judgeKey = getJudgeKey();
+  const system = 'Ты — судья игры. Первая картинка — эталон, вторая — нарисована ИИ по описанию игрока, который описывал первую своими словами. Оцени, насколько вторая похожа на первую: объекты, стиль, свет, атмосфера, композиция. Верни СТРОГО валидный JSON без markdown: {"score": число 0-100, "matched": ["совпавшие детали"], "missed": ["важные отличия"], "comment": "короткая живая оценка на русском, 1-2 предложения"}. 0 — не похоже совсем, 50 — общая идея та же, 90+ — почти одинаковые.';
+  try {
+    const res = await fetch("https://text.pollinations.ai/openai", {
+      method: "POST",
+      headers: Object.assign({ "Content-Type": "application/json" }, judgeKey ? { "Authorization": "Bearer " + judgeKey } : {}),
+      body: JSON.stringify({
+        model: "openai-fast",
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: [
+            { type: "text", text: "Картинка 1 — эталон. Картинка 2 — по описанию игрока. Сравни их и верни JSON." },
+            { type: "image_url", image_url: { url: round.url } },
+            { type: "image_url", image_url: { url: playerUrl } }
+          ] }
+        ]
+      })
+    });
+    if (!res.ok) return null;
+    const json = await res.json();
+    const d = extractJson(json.choices && json.choices[0] && json.choices[0].message ? json.choices[0].message.content : "");
+    return d && typeof d.score === "number" ? d : null;
+  } catch {
+    return null;
+  }
+}
+
+async function judgeAttempt(round, guess, statusEl) {
+  const setStatus = t => { if (statusEl) statusEl.querySelector("div:last-child").textContent = t; };
+  setStatus("ИИ рисует картинку по описанию игрока… (5–20 сек)");
+  const playerUrl = imageUrl(guess, Math.floor(Math.random() * 999999));
+  const okUrl = await loadImg(playerUrl, 120000);
+  let data = null;
+  if (okUrl) {
+    setStatus("Нейросеть-судья сравнивает две картинки…");
+    data = await visionJudge(round, okUrl);
+  }
+  if (!data) {
+    setStatus("Судья сравнивает описания…");
+    data = await judgeRequest(round, guess, statusEl);
+  }
+  if (!data || typeof data.score !== "number") {
+    data = offlineJudge(round, guess);
+  }
+  return { data: data, playerUrl: okUrl };
+}
+
 const JUDGE_KEY_STORAGE = "promptparty_judge_key";
 function getJudgeKey() {
   return localStorage.getItem(JUDGE_KEY_STORAGE) || "";
@@ -582,12 +746,26 @@ function editJudgeKey() {
   localStorage.setItem(JUDGE_KEY_STORAGE, k.trim());
 }
 
+const STOP_WORDS = new Set(["и","в","на","с","по","за","из","у","к","о","а","но","или","что","как","это","этот","там","туда","the","a","an","of","in","on","with","and","is","are"]);
+function tokenize(t) {
+  return String(t).toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/).filter(w => w.length > 2 && !STOP_WORDS.has(w));
+}
+function stem(w) {
+  return w.slice(0, Math.max(3, w.length - 2));
+}
+function stemEq(a, b) {
+  return a === b || (a.length >= 3 && b.length >= 3 && (a.startsWith(b) || b.startsWith(a)));
+}
+function getForbidden(round) {
+  return round.ru && round.ru.length ? round.ru.slice(0, 3) : [];
+}
+function forbiddenHits(round, text) {
+  const stems = new Set(tokenize(text).map(stem));
+  return getForbidden(round).filter(fw => tokenize(fw).some(p => stems.has(stem(p)) || [...stems].some(g => stemEq(g, stem(p)))));
+}
+
 function offlineJudge(round, guess) {
-  const stop = new Set(["и","в","на","с","по","за","из","у","к","о","а","но","или","что","как","это","этот","там","туда","the","a","an","of","in","on","with","and","is","are"]);
-  const tokenize = t => String(t).toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/).filter(w => w.length > 2 && !stop.has(w));
-  const stem = w => w.slice(0, Math.max(3, w.length - 2));
-  const stemEq = (a, b) => a === b || (a.length >= 3 && b.length >= 3 && (a.startsWith(b) || b.startsWith(a)));
-  const keywords = round.ru && round.ru.length ? round.ru : tokenize(round.prompt);
+  const keywords = round.ru && round.ru.length ? round.ru.slice(3) : tokenize(round.prompt);
   const guessStems = new Set(tokenize(guess).map(stem));
   const matched = [], missed = [];
   for (const kw of keywords) {
@@ -608,17 +786,18 @@ function offlineJudge(round, guess) {
 async function judgeGuess() {
   const guess = $("guessInput").value.trim();
   if (!guess) { $("guessInput").focus(); return; }
+  const hits = forbiddenHits(currentRound, guess);
+  if (hits.length) {
+    alert("🚫 Запрещённые слова: " + hits.join(", ") + ".\nОпишите картинку, не используя их — в этом и есть суть игры!");
+    return;
+  }
   $("judgeBtn").disabled = true;
   $("judgeStatus").classList.remove("hidden");
-  $("judgeStatus").querySelector("div:last-child").textContent = "Нейросеть-судья сравнивает ваш промпт с эталоном…";
+  $("judgeStatus").querySelector("div:last-child").textContent = "Готовим оценку…";
   $("result").classList.add("hidden");
 
-  let data = await judgeRequest(guess, $("judgeStatus"));
-  let offline = false;
-  if (!data || typeof data.score !== "number") {
-    data = offlineJudge(currentRound, guess);
-    offline = true;
-  }
+  const res = await judgeAttempt(currentRound, guess, $("judgeStatus"));
+  const data = res.data;
 
   $("judgeStatus").classList.add("hidden");
   $("judgeBtn").disabled = false;
@@ -633,10 +812,16 @@ async function judgeGuess() {
 
   $("result").classList.remove("hidden");
   animateScore($("scoreNum"), score);
-  $("attemptInfo").textContent = (offline ? "офлайн-оценка · " : "") + "попытка " + attempts + (isBest ? " · новый лучший результат!" : " · лучший: " + bestScores[key]);
+  $("attemptInfo").textContent = (data.offline ? "офлайн-оценка · " : "") + "попытка " + attempts + (isBest ? " · новый лучший результат!" : " · лучший: " + bestScores[key]);
   $("judgeComment").textContent = data.comment || "";
   fillTags("matchedRow", data.matched, "hit");
   fillTags("missedRow", data.missed, "miss");
+  if (res.playerUrl) {
+    $("playerImgWrap").classList.remove("hidden");
+    $("playerImg").src = res.playerUrl;
+  } else {
+    $("playerImgWrap").classList.add("hidden");
+  }
   renderRoundBar();
   renderHistory();
 }
@@ -715,7 +900,9 @@ function addPlayer() {
 
 function renderPartyRound() {
   const r = currentRound;
-  $("partyRoundLabel").textContent = (r.bonus ? "🎲 " : "Раунд " + (r.index + 1) + "/" + ROUND_COUNT + " · ") + r.title;
+  const forbidden = getForbidden(r);
+  $("partyRoundLabel").textContent = (r.free ? "🎨 " : (r.bonus ? "🎲 " : "Раунд " + (r.index + 1) + "/" + ROUND_COUNT + " · ")) + r.title;
+  $("partyForbidden").textContent = forbidden.length ? "🚫 Нельзя говорить: " + forbidden.join(", ") : "";
   renderPlayers();
   renderTurn();
   renderLeaderboard();
@@ -748,18 +935,19 @@ async function partyJudge() {
   const player = players[turnIdx];
   const guess = $("partyTranscript").value.trim();
   if (!guess) { $("micHint").textContent = "Сначала запишите или введите ответ игрока"; return; }
+  const hits = forbiddenHits(currentRound, guess);
+  if (hits.length) {
+    $("micHint").textContent = "🚫 " + player + " использовал(а) запрещённые слова: " + hits.join(", ") + " — переформулируйте!";
+    return;
+  }
   const r = currentRound;
   $("partyJudgeBtn").disabled = true;
   $("partyStatus").classList.remove("hidden");
-  $("partyStatus").querySelector("div:last-child").textContent = "Судья слушает ответ " + player + "…";
+  $("partyStatus").querySelector("div:last-child").textContent = "Игрок " + player + ", рисуем по описанию…";
   $("partyResult").classList.add("hidden");
 
-  let data = await judgeRequest(guess, $("partyStatus"));
-  let offline = false;
-  if (!data || typeof data.score !== "number") {
-    data = offlineJudge(currentRound, guess);
-    offline = true;
-  }
+  const res = await judgeAttempt(currentRound, guess, $("partyStatus"));
+  const data = res.data;
 
   $("partyStatus").classList.add("hidden");
   $("partyJudgeBtn").disabled = false;
@@ -773,10 +961,17 @@ async function partyJudge() {
 
   $("partyResult").classList.remove("hidden");
   animateScore($("pScoreNum"), score);
-  $("pAttemptInfo").innerHTML = (offline ? "офлайн-оценка · " : "") + "из 100 · " + escapeHtml(player) + (prev != null ? " · лучший: " + partyScores[key][player] : " · первая попытка");
+  $("pAttemptInfo").innerHTML = (data.offline ? "офлайн-оценка · " : "") + "из 100 · " + escapeHtml(player) + (prev != null ? " · лучший: " + partyScores[key][player] : " · первая попытка");
   $("pJudgeComment").textContent = data.comment || "";
   fillTags("pMatchedRow", data.matched, "hit");
   fillTags("pMissedRow", data.missed, "miss");
+  if (res.playerUrl) {
+    $("pPlayerImgWrap").classList.remove("hidden");
+    $("pPlayerImg").src = res.playerUrl;
+  } else {
+    $("pPlayerImgWrap").classList.add("hidden");
+  }
+  sendTv({ type: "playerImage", original: r.url, player: res.playerUrl, score: score, name: player });
   renderLeaderboard();
   $("nextTurnBtn").classList.remove("hidden");
 }
@@ -881,6 +1076,7 @@ function enterTv() {
   document.body.classList.add("tv");
   if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
   resetTimer(90);
+  initTvPeer();
 }
 function exitTv() {
   $("tvScreen").classList.add("hidden");
@@ -895,19 +1091,112 @@ function exitTv() {
   }
 }
 
+let tvPeer = null;
+let phonePeer = null;
+let phoneConn = null;
+
+function showTvCompare(originalUrl, playerUrl, score, name) {
+  $("tvOriginalImg").src = originalUrl;
+  $("tvPlayerImg").src = playerUrl;
+  $("tvCompareLabel").textContent = (name ? name + " · " : "") + (score != null ? score + "/100" : "");
+  $("tvCompare").classList.remove("hidden");
+  $("tvStageSingle").classList.add("hidden");
+}
+function exitTvCompare() {
+  $("tvCompare").classList.add("hidden");
+  $("tvStageSingle").classList.remove("hidden");
+}
+function handleTvData(d) {
+  if (!d || !d.type) return;
+  if (d.type === "round") {
+    exitTvCompare();
+    if (d.free) {
+      applyRound({ index: 0, bonus: false, free: true, seed: d.seed, title: d.title || "Свободный раунд", prompt: d.prompt, ru: d.ru || [] });
+    } else {
+      setRound(d.index, d.bonus);
+    }
+    resetTimer(90);
+  } else if (d.type === "playerImage" && d.player) {
+    showTvCompare(d.original, d.player, d.score, d.name);
+  } else if (d.type === "reveal") {
+    $("tvReveal").classList.toggle("hidden", !d.show);
+  }
+}
+function initTvPeer() {
+  if (typeof Peer === "undefined") { $("tvPairCode").textContent = "Синхронизация с пультом недоступна"; return; }
+  if (tvPeer) return;
+  const id = "kolupaevka-tv-" + Math.floor(1000 + Math.random() * 9000);
+  try {
+    tvPeer = new Peer(id);
+    tvPeer.on("open", () => { $("tvPairCode").textContent = "Код ТВ: " + id.slice(-4); });
+    tvPeer.on("connection", conn => {
+      conn.on("data", handleTvData);
+      conn.on("close", () => { $("tvPairCode").textContent = "Пульт отключился · код ТВ: " + id.slice(-4); });
+    });
+    tvPeer.on("error", () => { $("tvPairCode").textContent = "Синхронизация с пультом недоступна"; });
+  } catch {
+    $("tvPairCode").textContent = "Синхронизация с пультом недоступна";
+  }
+}
+
+function connectTv() {
+  const code = $("tvCodeInput").value.trim();
+  if (!/^\d{4}$/.test(code)) { $("tvConnStatus").textContent = "Введите 4 цифры с экрана телевизора"; return; }
+  if (typeof Peer === "undefined") { $("tvConnStatus").textContent = "Синхронизация недоступна — проверьте интернет"; return; }
+  $("tvConnStatus").textContent = "Подключаемся…";
+  try {
+    if (!phonePeer) phonePeer = new Peer();
+    phonePeer.on("open", () => {
+      phoneConn = phonePeer.connect("kolupaevka-tv-" + code);
+      phoneConn.on("open", () => {
+        $("tvConnStatus").textContent = "🔗 ТВ подключён — раунды и картинки уходят на экран автоматически";
+        sendTvRound();
+      });
+      phoneConn.on("close", () => { phoneConn = null; $("tvConnStatus").textContent = "ТВ отключился — подключитесь снова"; });
+    });
+    phonePeer.on("error", () => { $("tvConnStatus").textContent = "Не удалось подключиться — проверьте код и интернет"; });
+    setTimeout(() => {
+      if (!phoneConn || !phoneConn.open) $("tvConnStatus").textContent = "ТВ не отвечает — проверьте код и что экран ТВ открыт";
+    }, 8000);
+  } catch {
+    $("tvConnStatus").textContent = "Синхронизация недоступна";
+  }
+}
+function sendTv(msg) {
+  if (phoneConn && phoneConn.open) {
+    try { phoneConn.send(msg); } catch {}
+  }
+}
+function sendTvRound() {
+  sendTv({ type: "round", index: currentRound.index, bonus: currentRound.bonus });
+}
+
 $("judgeBtn").onclick = judgeGuess;
 $("tvBtn").onclick = enterTv;
 $("tvExitBtn").onclick = exitTv;
 $("partyBtn").onclick = () => showView("party");
+$("helpBtn").onclick = () => $("helpModal").classList.remove("hidden");
+$("partyHelpBtn").onclick = () => $("helpModal").classList.remove("hidden");
+$("helpCloseBtn").onclick = () => $("helpModal").classList.add("hidden");
+$("helpModal").onclick = e => { if (e.target === $("helpModal")) $("helpModal").classList.add("hidden"); };
 $("settingsBtn").onclick = editJudgeKey;
 $("partySettingsBtn").onclick = editJudgeKey;
 $("partyBackBtn").onclick = () => showView("phone");
 $("partyTvBtn").onclick = enterTv;
 $("addPlayerBtn").onclick = addPlayer;
 $("playerNameInput").addEventListener("keydown", e => { if (e.key === "Enter") addPlayer(); });
-$("partyPrevBtn").onclick = () => { setRound(currentRound.bonus ? ROUND_COUNT - 1 : (currentRound.index + ROUND_COUNT - 1) % ROUND_COUNT, false); renderPartyRound(); };
-$("partyNextBtn").onclick = () => { setRound(currentRound.bonus ? 0 : (currentRound.index + 1) % ROUND_COUNT, false); renderPartyRound(); };
-$("partyBonusBtn").onclick = () => { setRound(0, true); renderPartyRound(); };
+$("partyPrevBtn").onclick = () => { setRound(currentRound.bonus ? ROUND_COUNT - 1 : (currentRound.index + ROUND_COUNT - 1) % ROUND_COUNT, false); renderPartyRound(); sendTvRound(); };
+$("partyNextBtn").onclick = () => { setRound(currentRound.bonus ? 0 : (currentRound.index + 1) % ROUND_COUNT, false); renderPartyRound(); sendTvRound(); };
+$("partyBonusBtn").onclick = () => { setRound(0, true); renderPartyRound(); sendTvRound(); };
+$("partyFreeBtn").onclick = () => {
+  const text = prompt("Свободный раунд: придумайте секретный промпт (можно по-русски).\nИгроки увидят только картинку, промпт останется у вас.", "");
+  if (!text || !text.trim()) return;
+  applyRound(makeFreeRound(text.trim().slice(0, 300)));
+  renderPartyRound();
+  sendTv({ type: "round", free: true, title: currentRound.title, prompt: currentRound.prompt, seed: currentRound.seed, ru: currentRound.ru });
+};
+$("tvConnectBtn").onclick = connectTv;
+$("tvCodeInput").addEventListener("keydown", e => { if (e.key === "Enter") connectTv(); });
 $("micBtn").onclick = toggleMic;
 $("partyJudgeBtn").onclick = partyJudge;
 $("nextTurnBtn").onclick = nextTurn;
@@ -920,6 +1209,7 @@ $("clearPartyBtn").onclick = () => {
 };
 $("tvStartBtn").onclick = startTimer;
 $("tvNextBtn").onclick = () => {
+  exitTvCompare();
   const next = currentRound.bonus ? 0 : (currentRound.index + 1) % ROUND_COUNT;
   setRound(next, false);
   resetTimer(90);
