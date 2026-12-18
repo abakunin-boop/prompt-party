@@ -15,12 +15,9 @@
 
 ## Шаг 2. Код воркера
 
-Перед вставкой замените `ВСТАВЬ_ТОКЕН` на ваш API-токен (Шаг 3). Account ID уже вписан.
+**Edit code** → удалите всё в редакторе → вставьте код ниже целиком → **Deploy**. Токены не нужны.
 
 ```js
-const ACCOUNT_ID = "f26b6a10c203fc6b8584412678b55c0b";
-const API_TOKEN = "ВСТАВЬ_ТОКЕН";
-
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
@@ -28,26 +25,20 @@ const CORS = {
 };
 
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     if (request.method === "OPTIONS") return new Response(null, { headers: CORS });
     if (request.method !== "POST") return new Response("POST only", { status: 405, headers: CORS });
     try {
-      const { prompt, seed, width, height } = await request.json();
-      const res = await fetch("https://api.cloudflare.com/client/v4/accounts/" + ACCOUNT_ID + "/ai/run/@cf/black-forest-labs/flux-1-schnell", {
-        method: "POST",
-        headers: { "Authorization": "Bearer " + API_TOKEN, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          prompt: String(prompt || "").slice(0, 2048),
-          seed: Number(seed) || 0,
-          width: Math.min(1024, Number(width) || 512),
-          height: Math.min(1024, Number(height) || 512),
-          steps: 4
-        })
-      });
-      const j = await res.json();
-      const image = j && j.result && j.result.image;
-      if (!image) return new Response(JSON.stringify({ error: (j && j.errors && j.errors[0] && j.errors[0].message) || "no image" }), { status: 500, headers: CORS });
-      return new Response(JSON.stringify({ image: image }), { headers: Object.assign({ "Content-Type": "application/json" }, CORS) });
+      const { prompt } = await request.json();
+      const p = String(prompt || "").slice(0, 2048);
+      let result = null;
+      try {
+        result = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", { prompt: p, steps: 4 });
+      } catch (e1) {
+        result = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", { prompt: p });
+      }
+      if (!result || !result.image) return new Response(JSON.stringify({ error: "no image" }), { status: 500, headers: CORS });
+      return new Response(JSON.stringify({ image: result.image }), { headers: Object.assign({ "Content-Type": "application/json" }, CORS) });
     } catch (e) {
       return new Response(JSON.stringify({ error: String(e && e.message || e) }), { status: 500, headers: CORS });
     }
@@ -55,11 +46,11 @@ export default {
 };
 ```
 
-## Шаг 3. API-токен
+## Шаг 3. Привязка Workers AI
 
-1. В левом меню дашборда: **AI** → кнопка **Use REST API** (или раздел API tokens).
-2. **Create API Token** → скопируйте токен.
-3. Вставьте его в код воркера вместо `ВСТАВЬ_ТОКЕН` → **Deploy**.
+**Settings → Bindings → + Add binding → Workers AI** → Variable name: **`AI`** → **Add Binding**.
+
+В таблице Bindings должна появиться строка `Workers AI | AI`.
 
 ## Шаг 4. Проверка
 
@@ -75,4 +66,4 @@ export default {
 
 Один аккаунт Cloudflare = ~200 картинок в день (обновляется в полночь UTC). Игра сама переключается между подключёнными воркерами, когда один упирается в дневной лимит.
 
-Чтобы добавить ещё один аккаунт: зарегистрируйте второй аккаунт Cloudflare, повторите шаги 1–3 (воркер с тем же кодом, но токен от второго аккаунта), затем в игре ⚙️ → вставьте второй URL — он добавится в список. Можно подключить сколько угодно.
+Чтобы добавить ещё один аккаунт: зарегистрируйте второй аккаунт Cloudflare, повторите шаги 1–3 (воркер с тем же кодом и той же привязкой AI), затем в игре ⚙️ → вставьте второй URL — он добавится в список. Можно подключить сколько угодно.
