@@ -1207,10 +1207,7 @@ function resetTimer(seconds) {
 }
 
 function enterTv() {
-  $("menuApp").classList.add("hidden");
-  $("pairApp").classList.add("hidden");
-  $("phoneApp").classList.add("hidden");
-  $("partyApp").classList.add("hidden");
+  document.querySelectorAll(".app").forEach(el => el.classList.add("hidden"));
   $("tvScreen").classList.remove("hidden");
   document.body.classList.add("tv");
   if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
