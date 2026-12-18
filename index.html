@@ -868,7 +868,7 @@ function offlineJudge(round, guess) {
   const coverage = keywords.length ? matched.length / keywords.length : 0;
   const precision = guessWords.length ? guessWords.filter(w => keyStems.has(stem(w)) || [...keyStems].some(k => stemEq(k, stem(w)))).length / guessWords.length : 0;
   const score = guessWords.length ? Math.round(coverage * 70 + precision * 30) : 0;
-  const comment = "⚠️ Аварийный офлайн-режим (нейросеть-судья недоступна) — сравнение по ключевым словам, оценка примерная." +
+  const comment = "⚠️ Нейросеть-судья недоступна (лимит бесплатных запросов или сеть) — включена примерная офлайн-оценка по ключевым словам. Чтобы судья работал нормально, добавьте бесплатный API-ключ: кнопка ⚙️ в шапке (ключ с enter.pollinations.ai)." +
     (matched.length ? " Совпали: " + matched.slice(0, 5).join(", ") + "." : " Ключевых слов эталона не нашлось.");
   return { score: score, matched: matched, missed: missed, comment: comment, offline: true };
 }
