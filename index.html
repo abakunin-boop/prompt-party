@@ -40,6 +40,7 @@
   .tagline { font-size: 12px; color: var(--muted); margin-top: 1px; }
   .hero { width: 100%; border-radius: 16px; border: 1px solid #262b4d; display: block; margin-bottom: 14px; }
   .menu-btn { margin-bottom: 10px; padding: 16px; font-size: 19px; font-family: 'Lobster', cursive; font-weight: 400; letter-spacing: .3px; }
+  .menu-btn.tv { background: linear-gradient(135deg, #0ea5e9, #6366f1); }
   .menu-btn.party { background: linear-gradient(135deg, var(--accent), #d946ef); }
   .menu-btn.free { background: linear-gradient(135deg, #8b5cf6, #6366f1); }
   .menu-btn.help { background: linear-gradient(135deg, #0891b2, var(--accent2)); color: #04222c; }
@@ -194,10 +195,11 @@
 <body>
 
 <div class="app" id="menuApp">
-  <img class="hero" src="assets/hero.jpg" alt="Новый год в Колупаевке — медведи у ёлок">
-  <button class="btn big menu-btn party" id="playBtn">▶ Играть</button>
+  <button class="btn big menu-btn tv" id="tvMenuBtn">📺 Телевизор</button>
+  <button class="btn big menu-btn party" id="phoneMenuBtn">📱 Телефон</button>
   <button class="btn big menu-btn help" id="menuHelpBtn">❓ Как играть</button>
   <button class="btn ghost" id="menuSoloBtn" style="margin-top:8px;">🎮 Одиночная игра (для себя)</button>
+  <img class="hero" src="assets/hero.jpg" alt="Новый год в Колупаевке — медведи у ёлок" style="margin-top:14px;">
 </div>
 
 <div class="app hidden" id="pairApp">
@@ -211,7 +213,7 @@
 
   <div class="card">
     <div class="pair-code" id="pairCode">····</div>
-    <div class="note" id="pairCodeNote">Это код этой страницы. Откройте игру на телевизоре, нажмите «▶ Играть» — там появится такой же код. На телефоне введите его ниже.</div>
+    <div class="note" id="pairCodeNote">Это код этой страницы. Откройте игру на телевизоре, нажмите «📺 Телевизор» — там появится такой же код. На телефоне введите его ниже.</div>
   </div>
 
   <div class="card">
@@ -220,7 +222,7 @@
       <input id="tvCodeInput" placeholder="Код ТВ" inputmode="numeric" maxlength="4">
       <button class="btn" id="tvConnectBtn">🔗 Подключить</button>
     </div>
-    <div class="mic-hint" id="tvConnStatus" style="margin-top:6px;">После подключения откроется настройка партии</div>
+    <div class="mic-hint" id="tvConnStatus" style="margin-top:6px;">После подключения откроется окно ведущего</div>
   </div>
 </div>
 
@@ -232,7 +234,7 @@
     </div>
     <div class="header-btns">
       <button class="btn ghost" id="soloBackBtn" title="В главное меню">← Меню</button>
-      <button class="btn ghost" id="partyBtn" title="Режим компании: микрофон и счёт">🎉</button>
+      <button class="btn ghost" id="partyBtn" title="Режим для компании: микрофон и счёт">🎉</button>
       <button class="btn ghost" id="helpBtn" title="Как играть">❓</button>
       <button class="btn ghost" id="settingsBtn" title="API-ключ судьи">⚙️</button>
       <button class="btn ghost" id="tvBtn" title="Режим для телевизора">📺</button>
@@ -299,7 +301,7 @@
 <div class="app hidden" id="partyApp">
   <header class="app-header">
     <button class="btn ghost" id="partyBackBtn">← Меню</button>
-    <div class="logo">🎉 Компания</div>
+    <div class="logo">📱 Ведущий</div>
     <div class="header-btns">
       <button class="btn ghost" id="partyPairBtn" title="Синхронизация с ТВ">🔗</button>
       <button class="btn ghost" id="partyHelpBtn" title="Как играть">❓</button>
@@ -395,8 +397,8 @@
     <div class="modal-title">Как играть 🎄</div>
     <h4>Подготовка (3 шага)</h4>
     <ol>
-      <li><b>Телевизор:</b> откройте игру и нажмите <b>▶ Играть</b> — на экране появится <b>код</b> (4 цифры).</li>
-      <li><b>Телефон ведущего:</b> та же ссылка → <b>▶ Играть</b> → введите код с ТВ → 🔗 Подключить.</li>
+      <li><b>Телевизор:</b> откройте игру и нажмите <b>📺 Телевизор</b> — на экране появится <b>код</b> (4 цифры).</li>
+      <li><b>Телефон ведущего:</b> та же ссылка → <b>📱 Телефон</b> → введите код с ТВ → 🔗 Подключить.</li>
       <li>На телефоне: добавьте <b>имена игроков</b>, при желании выберите раунд (🎲 случайный, ✏️ свой промпт, 🔀 другая картинка) и нажмите <b>▶ Играть</b> — картинка появится на ТВ и на телефоне ведущего.</li>
     </ol>
     <h4>Ход игры (по очереди)</h4>
@@ -435,7 +437,7 @@
     </div>
   </div>
   <div class="tv-stage hidden" id="tvWait">
-    <div class="tv-wait">✓ Синхронизировано!<span>Нажмите «▶ Играть» на телефоне ведущего</span></div>
+    <div class="tv-wait">✓ Синхронизировано!<span>На телефоне ведущего добавьте игроков и нажмите «▶ Играть»</span></div>
   </div>
   <div class="tv-stage" id="tvStageSingle">
     <div class="img-wrap">
@@ -454,7 +456,7 @@
   </div>
   <div class="tv-reveal hidden" id="tvReveal"><span class="rv-label">Эталонный промпт</span><span id="tvRevealText"></span></div>
   <div class="tv-forbidden" id="tvForbidden"></div>
-  <div class="tv-hint"><span id="tvPairCode"></span> · Игроки отвечают голосом в «режиме компании» на телефоне ведущего</div>
+  <div class="tv-hint"><span id="tvPairCode"></span> · Игроки отвечают голосом на телефоне ведущего (кнопка «📱 Телефон»)</div>
 </div>
 
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -1343,7 +1345,8 @@ $("tvBtn").onclick = enterTv;
 $("tvExitBtn").onclick = exitTv;
 $("partyBtn").onclick = () => showView("party");
 $("soloBackBtn").onclick = () => showView("menu");
-$("playBtn").onclick = () => showView("pair");
+$("tvMenuBtn").onclick = enterTv;
+$("phoneMenuBtn").onclick = () => showView("pair");
 $("pairBackBtn").onclick = () => showView("menu");
 $("pairHelpBtn").onclick = () => $("helpModal").classList.remove("hidden");
 $("partyPairBtn").onclick = () => showView("pair");
