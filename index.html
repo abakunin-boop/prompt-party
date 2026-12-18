@@ -480,7 +480,22 @@ function saveScores() {
 
 function imageUrl(prompt, seed) {
   return "https://image.pollinations.ai/prompt/" + encodeURIComponent(prompt) +
-    "?width=1024&height=1024&seed=" + seed + "&nologo=true&model=flux";
+    "?width=768&height=768&seed=" + seed + "&nologo=true&model=flux";
+}
+
+let imgChain = Promise.resolve();
+let imgToken = 0;
+function queueImageLoad(img, url, timeoutMs) {
+  const myToken = ++imgToken;
+  const task = imgChain.then(() => new Promise(resolve => {
+    if (myToken !== imgToken) { resolve(false); return; }
+    const t = setTimeout(() => resolve(false), timeoutMs || 90000);
+    img.onload = () => { clearTimeout(t); resolve(true); };
+    img.onerror = () => { clearTimeout(t); resolve(false); };
+    img.src = url;
+  })).then(ok => new Promise(r => setTimeout(() => r(ok), 700)));
+  imgChain = task.catch(() => {});
+  return task.then(ok => ok && myToken === imgToken);
 }
 
 function roundSeed(r) {
@@ -555,12 +570,15 @@ function renderRound() {
   loading.classList.remove("hidden");
   loading.querySelector("div:last-child").innerHTML = "ИИ рисует картинку…<br>это займёт 5–20 секунд";
   img.classList.add("hidden");
-  img.onload = () => { img.classList.remove("hidden"); loading.classList.add("hidden"); };
-  img.onerror = () => {
-    loading.innerHTML = '<div class="img-error">Не удалось загрузить картинку 😿<br>Проверьте интернет и попробуйте ещё раз</div>';
-    $("reloadImgBtn").hidden = false;
-  };
-  img.src = r.url;
+  queueImageLoad(img, r.url).then(ok => {
+    if (ok) {
+      img.classList.remove("hidden");
+      loading.classList.add("hidden");
+    } else if (imgToken && !img.complete) {
+      loading.innerHTML = '<div class="img-error">Генератор занят — подождите пару секунд и нажмите перезагрузить 🔄</div>';
+      $("reloadImgBtn").hidden = false;
+    }
+  });
 
   $("tvRound").innerHTML = r.free ? "Раунд <span>🎨</span> — " + r.title : ((r.bonus ? "Раунд <span>🎲</span>" : "Раунд <span>" + (r.index + 1) + "</span>/" + ROUND_COUNT) + " — " + r.title);
   $("tvForbidden").textContent = forbidden.length ? "🚫 Нельзя говорить: " + forbidden.join(", ") : "";
@@ -570,9 +588,14 @@ function renderRound() {
   const tvLoading = $("tvImgLoading");
   tvLoading.classList.remove("hidden");
   tvImg.classList.add("hidden");
-  tvImg.onload = () => { tvImg.classList.remove("hidden"); tvLoading.classList.add("hidden"); };
-  tvImg.onerror = () => { tvLoading.innerHTML = '<div class="img-error">Ошибка загрузки картинки</div>'; };
-  if (tvImg.src !== r.url) tvImg.src = r.url;
+  queueImageLoad(tvImg, r.url).then(ok => {
+    if (ok) {
+      tvImg.classList.remove("hidden");
+      tvLoading.classList.add("hidden");
+    } else {
+      tvLoading.innerHTML = '<div class="img-error">Генератор занят — нажмите «Следующий раунд» ещё раз через пару секунд</div>';
+    }
+  });
 
   renderHistory();
 }
