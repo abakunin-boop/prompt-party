@@ -166,6 +166,7 @@
     <div class="logo">Prompt <span>Party</span> 🎄</div>
     <div class="header-btns">
       <button class="btn ghost" id="partyBtn" title="Режим компании: микрофон и счёт">🎉 Компания</button>
+      <button class="btn ghost" id="settingsBtn" title="API-ключ судьи">⚙️</button>
       <button class="btn ghost" id="tvBtn" title="Режим для телевизора">📺 ТВ</button>
     </div>
   </header>
@@ -226,7 +227,10 @@
   <header class="app-header">
     <button class="btn ghost" id="partyBackBtn">← Игра</button>
     <div class="logo">🎉 Компания</div>
-    <button class="btn ghost" id="partyTvBtn">📺 ТВ</button>
+    <div class="header-btns">
+      <button class="btn ghost" id="partySettingsBtn" title="API-ключ судьи">⚙️</button>
+      <button class="btn ghost" id="partyTvBtn">📺 ТВ</button>
+    </div>
   </header>
 
   <div class="card">
@@ -303,29 +307,29 @@
 
 <script>
 const MAIN_ROUNDS = [
-  { title: "Космический путешественник", prompt: "a cat astronaut floating in outer space holding a balloon shaped like planet Earth, pixar style, cinematic lighting, stars in background" },
-  { title: "Уют и снег за окном", prompt: "cozy winter cabin interior with a stone fireplace, decorated christmas tree, snow falling outside the window, warm golden light, watercolor style" },
-  { title: "Неожиданная встреча", prompt: "giant robot drinking tea in a japanese garden, cherry blossoms falling, sunset, studio ghibli style" },
-  { title: "Город под водой", prompt: "underwater city with glass domes and towers, schools of glowing fish swimming between buildings, futuristic, blue and teal palette" },
-  { title: "Небесный дракон", prompt: "a dragon made of northern lights flying over snowy mountains at night, fantasy digital art, vibrant colors" },
-  { title: "Полёт над старым городом", prompt: "vintage steampunk hot air balloon flying over victorian london, thick fog, brass and copper details, dramatic sky" },
-  { title: "Маленький повар", prompt: "a hedgehog chef cooking pancakes in a tiny forest kitchen, morning sunlight through trees, pixar style, cozy" },
-  { title: "Неоновый базар", prompt: "cyberpunk street food market at night, glowing neon signs, rain, puddle reflections, crowd with umbrellas, cinematic" },
-  { title: "Не по погоде", prompt: "a snowman wearing a hawaiian shirt and sunglasses surfing a big ocean wave, sunny day, photorealistic, funny" },
-  { title: "Время внутри времени", prompt: "grandfather clock with a magical glowing forest inside its open clock face, fireflies, detailed fantasy illustration" }
+  { title: "Космический путешественник", prompt: "a cat astronaut floating in outer space holding a balloon shaped like planet Earth, pixar style, cinematic lighting", ru: ["кот", "космонавт", "космос", "невесомость", "шарик", "земля", "планета", "мультфильм", "звёзды", "свет"] },
+  { title: "Уют и снег за окном", prompt: "cozy winter cabin interior with a stone fireplace, decorated christmas tree, snow falling outside the window, warm golden light, watercolor style", ru: ["домик", "хижина", "зима", "камин", "ёлка", "новый", "снег", "окно", "уют", "тепло", "свет", "акварель"] },
+  { title: "Неожиданная встреча", prompt: "giant robot drinking tea in a japanese garden, cherry blossoms falling, sunset, studio ghibli style", ru: ["робот", "огромный", "чай", "сад", "япония", "сакура", "закат", "аниме", "мультфильм"] },
+  { title: "Город под водой", prompt: "underwater city with glass domes and towers, schools of glowing fish swimming between buildings, futuristic, blue and teal palette", ru: ["город", "под", "водой", "океан", "стекло", "купол", "рыбы", "светящиеся", "будущее", "синий", "бирюзовый"] },
+  { title: "Небесный дракон", prompt: "a dragon made of northern lights flying over snowy mountains at night, fantasy digital art, vibrant colors", ru: ["дракон", "северное", "сияние", "горы", "снег", "ночь", "полёт", "фэнтези", "яркий"] },
+  { title: "Полёт над старым городом", prompt: "vintage steampunk hot air balloon flying over victorian london, thick fog, brass and copper details, dramatic sky", ru: ["воздушный", "шар", "дирижабль", "стимпанк", "лондон", "туман", "медь", "латунь", "старый", "небо"] },
+  { title: "Маленький повар", prompt: "a hedgehog chef cooking pancakes in a tiny forest kitchen, morning sunlight through trees, pixar style, cozy", ru: ["ёжик", "повар", "готовит", "блинчики", "лес", "кухня", "утро", "солнце", "мультфильм", "уют"] },
+  { title: "Неоновый базар", prompt: "cyberpunk street food market at night, glowing neon signs, rain, puddle reflections, crowd with umbrellas, cinematic", ru: ["рынок", "уличная", "еда", "ночь", "неон", "вывески", "дождь", "лужи", "зонты", "толпа", "киберпанк"] },
+  { title: "Не по погоде", prompt: "a snowman wearing a hawaiian shirt and sunglasses surfing a big ocean wave, sunny day, photorealistic, funny", ru: ["снеговик", "рубашка", "гавайи", "очки", "сёрфинг", "волна", "море", "солнце", "смешной", "фото"] },
+  { title: "Время внутри времени", prompt: "grandfather clock with a magical glowing forest inside its open clock face, fireflies, detailed fantasy illustration", ru: ["часы", "маятник", "лес", "волшебный", "свет", "светлячки", "иллюстрация", "магия", "фэнтези"] }
 ];
 
 const BONUS_POOL = [
-  "a whale swimming through clouds above a sleeping city, dreamy, surreal art",
-  "a tiny dragon curled up inside a teacup, steam rising, macro photography, cozy",
-  "an octopus playing chess with an old lighthouse keeper, stormy sea, warm lamp light",
-  "a library inside a giant hollow tree, floating candles, spiral staircases, magical",
-  "a fox in a scarf riding a bicycle through an autumn forest, falling leaves, golden hour",
-  "a sandwich the size of a building on a city street, people looking up, photorealistic, funny",
-  "an old wizard tuning a piano that sprouts flowers, dusty attic, sunbeam, detailed illustration",
-  "a train station on a floating island, airships docking, sunset clouds, fantasy concept art",
-  "a penguin detective in a trench coat under rain in paris, noir style, black and white with red accents",
-  "a greenhouse on mars with glowing blue plants, astronaut watering them, sci-fi, cinematic"
+  { prompt: "a whale swimming through clouds above a sleeping city, dreamy, surreal art", ru: ["кит", "облака", "небо", "город", "сон", "сюрреализм"] },
+  { prompt: "a tiny dragon curled up inside a teacup, steam rising, macro photography, cozy", ru: ["дракон", "маленький", "чашка", "чай", "пар", "фото", "уют"] },
+  { prompt: "an octopus playing chess with an old lighthouse keeper, stormy sea, warm lamp light", ru: ["осьминог", "шахматы", "маяк", "шторм", "море", "лампа", "свет"] },
+  { prompt: "a library inside a giant hollow tree, floating candles, spiral staircases, magical", ru: ["библиотека", "дерево", "свечи", "лестница", "книги", "магия", "сказка"] },
+  { prompt: "a fox in a scarf riding a bicycle through an autumn forest, falling leaves, golden hour", ru: ["лиса", "шарф", "велосипед", "лес", "осень", "листья", "закат"] },
+  { prompt: "a sandwich the size of a building on a city street, people looking up, photorealistic, funny", ru: ["бутерброд", "огромный", "здание", "улица", "люди", "смешной", "фото"] },
+  { prompt: "an old wizard tuning a piano that sprouts flowers, dusty attic, sunbeam, detailed illustration", ru: ["волшебник", "пианино", "цветы", "чердак", "луч", "солнце", "иллюстрация"] },
+  { prompt: "a train station on a floating island, airships docking, sunset clouds, fantasy concept art", ru: ["вокзал", "поезд", "остров", "дирижабль", "закат", "облака", "фэнтези"] },
+  { prompt: "a penguin detective in a trench coat under rain in paris, noir style, black and white with red accents", ru: ["пингвин", "детектив", "плащ", "дождь", "париж", "нуар", "чёрный", "белый"] },
+  { prompt: "a greenhouse on mars with glowing blue plants, astronaut watering them, sci-fi, cinematic", ru: ["теплица", "марс", "растения", "космонавт", "поливает", "фантастика", "синий", "свет"] }
 ];
 
 const ROUND_COUNT = MAIN_ROUNDS.length;
@@ -361,7 +365,7 @@ function setRound(index, bonus) {
   if (bonus) {
     const poolIndex = Math.floor(Math.random() * BONUS_POOL.length);
     currentRound = { index: index, bonus: true, poolIndex, seed: Math.floor(Math.random() * 99999),
-      title: "Случайный раунд", prompt: BONUS_POOL[poolIndex] };
+      title: "Случайный раунд", prompt: BONUS_POOL[poolIndex].prompt, ru: BONUS_POOL[poolIndex].ru };
   } else {
     currentRound = { index: index, bonus: false, title: MAIN_ROUNDS[index].title, prompt: MAIN_ROUNDS[index].prompt };
   }
@@ -494,6 +498,8 @@ async function judgeRequest(guess, statusEl) {
   const system = 'Ты — судья игры "угадай промпт". Игрок видел картинку, сгенерированную по эталонному промпту, и описал её своими словами (возможно, голосом, поэтому возможны оговорки). Сравни описание с эталоном по смыслу: объекты, стиль, свет, атмосфера, детали. Язык ответа не важен, перефразирование допустимо. Верни СТРОГО валидный JSON без markdown и без лишнего текста: {"score": число 0-100, "matched": ["совпавшие детали"], "missed": ["важные упущенные детали"], "comment": "короткая живая оценка на русском, 1-2 предложения"}. 0 — ничего общего, 50 — основная идея угадана, 90+ — почти полное совпадение.';
   const user = "Эталонный промпт: " + r.prompt + "\n\nПромпт игрока: " + guess;
 
+  const judgeKey = getJudgeKey();
+  const authHeaders = judgeKey ? { "Authorization": "Bearer " + judgeKey } : {};
   const askJudge = async (url, options) => {
     const res = await fetch(url, options);
     const text = await res.text();
@@ -517,43 +523,86 @@ async function judgeRequest(guess, statusEl) {
     return extractJson(text);
   };
 
-  const judgePayload = {
-    model: "openai-fast",
-    messages: [
-      { role: "system", content: system },
-      { role: "user", content: user }
-    ]
-  };
-  const postOpts = {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    signal: signal,
-    body: JSON.stringify(judgePayload)
-  };
+  const attempts = [
+    { model: "openai-fast" },
+    { model: "openai" },
+    {}
+  ];
 
   let data = null;
-  try {
-    data = await askJudge("https://text.pollinations.ai/openai", postOpts);
-  } catch (e) {
-    if (e.waitSec && e.waitSec > 0) {
-      for (let left = e.waitSec; left > 0; left -= 5) {
-        setStatus("Бесплатный судья занят — подождите " + left + " сек…");
-        await new Promise(r2 => setTimeout(r2, Math.min(5000, left * 1000)));
-        if (signal.aborted) break;
+  for (const a of attempts) {
+    const body = { messages: [ { role: "system", content: system }, { role: "user", content: user } ] };
+    if (a.model) body.model = a.model;
+    try {
+      data = await askJudge("https://text.pollinations.ai/openai", {
+        method: "POST",
+        headers: Object.assign({ "Content-Type": "application/json" }, authHeaders),
+        signal: signal,
+        body: JSON.stringify(body)
+      });
+      if (data && typeof data.score === "number") break;
+    } catch (e) {
+      if (e.waitSec && e.waitSec > 0) {
+        for (let left = e.waitSec; left > 0; left -= 5) {
+          setStatus("Бесплатный судья занят — подождите " + left + " сек…");
+          await new Promise(r2 => setTimeout(r2, Math.min(5000, left * 1000)));
+          if (signal.aborted) break;
+        }
+        if (!signal.aborted) {
+          try {
+            data = await askJudge("https://text.pollinations.ai/openai", {
+              method: "POST",
+              headers: Object.assign({ "Content-Type": "application/json" }, authHeaders),
+              signal: signal,
+              body: JSON.stringify(body)
+            });
+            if (data && typeof data.score === "number") break;
+          } catch (e2) {}
+        }
       }
     }
-    if (!signal.aborted) {
-      try {
-        data = await askJudge("https://text.pollinations.ai/openai", postOpts);
-      } catch (e2) {
-        try {
-          data = await askJudge("https://text.pollinations.ai/" + encodeURIComponent(system + "\n\n" + user) + "?model=openai-fast", { signal: signal });
-        } catch (e3) {}
-      }
-    }
+    if (signal.aborted) break;
+  }
+  if ((!data || typeof data.score !== "number") && !signal.aborted) {
+    try {
+      data = await askJudge("https://text.pollinations.ai/" + encodeURIComponent(system + "\n\n" + user) + "?model=openai-fast", { headers: authHeaders, signal: signal });
+    } catch (e3) {}
   }
   clearTimeout(timeout);
   return data;
+}
+
+const JUDGE_KEY_STORAGE = "promptparty_judge_key";
+function getJudgeKey() {
+  return localStorage.getItem(JUDGE_KEY_STORAGE) || "";
+}
+function editJudgeKey() {
+  const k = prompt("Бесплатный API-ключ Pollinations (получить: enter.pollinations.ai).\nКлюч хранится только в этом браузере и никуда не отправляется, кроме API судьи.\nОставьте пустым, чтобы играть без ключа (медленнее):", getJudgeKey());
+  if (k === null) return;
+  localStorage.setItem(JUDGE_KEY_STORAGE, k.trim());
+}
+
+function offlineJudge(round, guess) {
+  const stop = new Set(["и","в","на","с","по","за","из","у","к","о","а","но","или","что","как","это","этот","там","туда","the","a","an","of","in","on","with","and","is","are"]);
+  const tokenize = t => String(t).toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/).filter(w => w.length > 2 && !stop.has(w));
+  const stem = w => w.slice(0, Math.max(3, w.length - 2));
+  const stemEq = (a, b) => a === b || (a.length >= 3 && b.length >= 3 && (a.startsWith(b) || b.startsWith(a)));
+  const keywords = round.ru && round.ru.length ? round.ru : tokenize(round.prompt);
+  const guessStems = new Set(tokenize(guess).map(stem));
+  const matched = [], missed = [];
+  for (const kw of keywords) {
+    const parts = tokenize(kw);
+    const hit = parts.length ? parts.every(p => guessStems.has(stem(p)) || [...guessStems].some(g => stemEq(g, stem(p)))) : false;
+    (hit ? matched : missed).push(kw);
+  }
+  const keyStems = new Set(keywords.flatMap(kw => tokenize(kw).map(stem)));
+  const guessWords = [...new Set(tokenize(guess))];
+  const coverage = keywords.length ? matched.length / keywords.length : 0;
+  const precision = guessWords.length ? guessWords.filter(w => keyStems.has(stem(w)) || [...keyStems].some(k => stemEq(k, stem(w)))).length / guessWords.length : 0;
+  const score = guessWords.length ? Math.round(coverage * 70 + precision * 30) : 0;
+  const comment = "⚠️ Аварийный офлайн-режим (нейросеть-судья недоступна) — сравнение по ключевым словам, оценка примерная." +
+    (matched.length ? " Совпали: " + matched.slice(0, 5).join(", ") + "." : " Ключевых слов эталона не нашлось.");
+  return { score: score, matched: matched, missed: missed, comment: comment, offline: true };
 }
 
 async function judgeGuess() {
@@ -564,16 +613,15 @@ async function judgeGuess() {
   $("judgeStatus").querySelector("div:last-child").textContent = "Нейросеть-судья сравнивает ваш промпт с эталоном…";
   $("result").classList.add("hidden");
 
-  const data = await judgeRequest(guess, $("judgeStatus"));
+  let data = await judgeRequest(guess, $("judgeStatus"));
+  let offline = false;
+  if (!data || typeof data.score !== "number") {
+    data = offlineJudge(currentRound, guess);
+    offline = true;
+  }
 
   $("judgeStatus").classList.add("hidden");
   $("judgeBtn").disabled = false;
-
-  if (!data || typeof data.score !== "number") {
-    $("judgeBtn").textContent = "Повторить оценку";
-    alert("Судья не ответил. Проверьте интернет и попробуйте ещё раз.");
-    return;
-  }
 
   const r = currentRound;
   const score = Math.max(0, Math.min(100, Math.round(data.score)));
@@ -585,7 +633,7 @@ async function judgeGuess() {
 
   $("result").classList.remove("hidden");
   animateScore($("scoreNum"), score);
-  $("attemptInfo").textContent = "попытка " + attempts + (isBest ? " · новый лучший результат!" : " · лучший: " + bestScores[key]);
+  $("attemptInfo").textContent = (offline ? "офлайн-оценка · " : "") + "попытка " + attempts + (isBest ? " · новый лучший результат!" : " · лучший: " + bestScores[key]);
   $("judgeComment").textContent = data.comment || "";
   fillTags("matchedRow", data.matched, "hit");
   fillTags("missedRow", data.missed, "miss");
@@ -706,15 +754,15 @@ async function partyJudge() {
   $("partyStatus").querySelector("div:last-child").textContent = "Судья слушает ответ " + player + "…";
   $("partyResult").classList.add("hidden");
 
-  const data = await judgeRequest(guess, $("partyStatus"));
+  let data = await judgeRequest(guess, $("partyStatus"));
+  let offline = false;
+  if (!data || typeof data.score !== "number") {
+    data = offlineJudge(currentRound, guess);
+    offline = true;
+  }
 
   $("partyStatus").classList.add("hidden");
   $("partyJudgeBtn").disabled = false;
-
-  if (!data || typeof data.score !== "number") {
-    alert("Судья не ответил, попробуйте ещё раз.");
-    return;
-  }
 
   const score = Math.max(0, Math.min(100, Math.round(data.score)));
   const key = roundKey(r);
@@ -725,7 +773,7 @@ async function partyJudge() {
 
   $("partyResult").classList.remove("hidden");
   animateScore($("pScoreNum"), score);
-  $("pAttemptInfo").innerHTML = "из 100 · " + escapeHtml(player) + (prev != null ? " · лучший: " + partyScores[key][player] : " · первая попытка");
+  $("pAttemptInfo").innerHTML = (offline ? "офлайн-оценка · " : "") + "из 100 · " + escapeHtml(player) + (prev != null ? " · лучший: " + partyScores[key][player] : " · первая попытка");
   $("pJudgeComment").textContent = data.comment || "";
   fillTags("pMatchedRow", data.matched, "hit");
   fillTags("pMissedRow", data.missed, "miss");
@@ -851,6 +899,8 @@ $("judgeBtn").onclick = judgeGuess;
 $("tvBtn").onclick = enterTv;
 $("tvExitBtn").onclick = exitTv;
 $("partyBtn").onclick = () => showView("party");
+$("settingsBtn").onclick = editJudgeKey;
+$("partySettingsBtn").onclick = editJudgeKey;
 $("partyBackBtn").onclick = () => showView("phone");
 $("partyTvBtn").onclick = enterTv;
 $("addPlayerBtn").onclick = addPlayer;
