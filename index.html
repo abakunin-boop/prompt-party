@@ -159,8 +159,6 @@
   .tv-top { display: flex; align-items: center; justify-content: space-between; gap: 2vmin; }
   .tv-round { font-size: 4.5vmin; font-weight: 900; }
   .tv-round span { color: var(--accent); }
-  .tv-timer { font-size: 8vmin; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--accent2); min-width: 20vmin; text-align: center; }
-  .tv-timer.warn { color: var(--accent); }
   .tv-controls { display: flex; gap: 1.5vmin; flex-wrap: wrap; justify-content: flex-end; }
   .tv-controls .btn { font-size: 2.6vmin; padding: 1.4vmin 3vmin; border-radius: 1.6vmin; }
   .tv-stage { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; }
@@ -173,6 +171,8 @@
   .tv-reveal .rv-label { display: block; font-size: 2.6vmin; color: var(--muted); font-weight: 500; margin-bottom: 1vmin; }
   .tv-hint { text-align: center; color: var(--muted); font-size: 2.4vmin; }
   .tv-banner { text-align: center; color: var(--gold); font-size: 3vmin; font-weight: 700; }
+  .tv-turn { text-align: center; font-size: 4vmin; font-weight: 800; }
+  .tv-turn span { color: var(--gold); }
 
   .tv-compare { display: flex; gap: 2vmin; height: 100%; width: 100%; align-items: center; justify-content: center; }
   .tv-compare .img-wrap { height: 100%; width: auto; flex: 1; min-width: 0; aspect-ratio: auto; }
@@ -429,17 +429,8 @@
 </div>
 
 <div class="tv-screen hidden" id="tvScreen">
-  <div class="tv-top">
-    <div class="tv-round" id="tvRound">Раунд <span>1</span>/10</div>
-    <div class="tv-timer" id="tvTimer">1:30</div>
-    <div class="tv-controls">
-      <button class="btn secondary" id="tvStartBtn">▶ Старт</button>
-      <button class="btn secondary" id="tvRevealBtn">👁 Эталон</button>
-      <button class="btn" id="tvNextBtn">Следующий раунд →</button>
-      <button class="btn secondary" id="tvExitBtn">✕ Выйти</button>
-    </div>
-  </div>
   <div class="tv-banner hidden" id="tvWaitingNote">⏳ Ожидание игры — на телефоне добавьте игроков и нажмите «▶ Начать игру»</div>
+  <div class="tv-turn hidden" id="tvTurnInfo">Отвечает: <span id="tvTurnName">—</span></div>
   <div class="tv-stage hidden" id="tvWait">
     <div class="tv-wait">
       <span class="pair-code" id="tvWaitCode">····</span>
@@ -462,7 +453,7 @@
       <div class="img-wrap"><div class="tv-label accent" id="tvCompareLabel">Версия игрока</div><img id="tvPlayerImg" alt="Версия игрока"></div>
     </div>
   </div>
-  <div class="tv-reveal hidden" id="tvReveal"><span class="rv-label">Эталонный промпт</span><span id="tvRevealText"></span></div>
+  <div class="tv-banner hidden" id="tvScore"></div>
   <div class="tv-forbidden" id="tvForbidden"></div>
   <div class="tv-hint"><span id="tvPairCode"></span> · Игроки отвечают голосом на телефоне ведущего (▶ Играть → «📱 Этот экран — телефон»)</div>
 </div>
@@ -613,10 +604,7 @@ function renderRound() {
     }
   });
 
-  $("tvRound").innerHTML = r.free ? "Раунд <span>🎨</span> — " + r.title : ((r.bonus ? "Раунд <span>🎲</span>" : "Раунд <span>" + (r.index + 1) + "</span>/" + ROUND_COUNT) + " — " + r.title);
   $("tvForbidden").textContent = forbidden.length ? "🚫 Нельзя говорить: " + forbidden.join(", ") : "";
-  $("tvReveal").classList.add("hidden");
-  $("tvRevealText").textContent = r.prompt;
   const tvImg = $("tvImg");
   const tvLoading = $("tvImgLoading");
   tvLoading.classList.remove("hidden");
@@ -626,7 +614,7 @@ function renderRound() {
       tvImg.classList.remove("hidden");
       tvLoading.classList.add("hidden");
     } else {
-      tvLoading.innerHTML = '<div class="img-error">Генератор занят — нажмите «Следующий раунд» ещё раз через пару секунд</div>';
+      tvLoading.innerHTML = '<div class="img-error">Генератор занят — подождите пару секунд и нажмите «🔀 Другая картинка» на телефоне</div>';
     }
   });
 
@@ -986,6 +974,7 @@ function renderTurn() {
   $("partyJudgeBtn").textContent = "Отправить";
   $("partyStatus").classList.add("hidden");
   $("micHint").textContent = MIC_HINT;
+  if (gameStarted) sendTv({ type: "turn", name: players[turnIdx] || "" });
   loadPartyTurnArt();
 }
 
@@ -1176,51 +1165,21 @@ function extractJson(text) {
 }
 
 const timer = { total: 90, left: 90, running: false, int: null };
-function renderTimer() {
-  const m = Math.floor(timer.left / 60);
-  const s = timer.left % 60;
-  $("tvTimer").textContent = m + ":" + String(s).padStart(2, "0");
-  $("tvTimer").classList.toggle("warn", timer.left <= 10);
-}
-function startTimer() {
-  if (timer.running) {
-    clearInterval(timer.int);
-    timer.running = false;
-    $("tvStartBtn").textContent = "▶ Продолжить";
-    return;
-  }
-  timer.running = true;
-  $("tvStartBtn").textContent = "⏸ Пауза";
-  timer.int = setInterval(() => {
-    timer.left--;
-    renderTimer();
-    if (timer.left <= 0) { clearInterval(timer.int); timer.running = false; $("tvStartBtn").textContent = "▶ Старт"; }
-  }, 1000);
-}
-function resetTimer(seconds) {
-  clearInterval(timer.int);
-  timer.running = false;
-  timer.total = seconds;
-  timer.left = seconds;
-  $("tvStartBtn").textContent = "▶ Старт";
-  renderTimer();
-}
 
 function enterTv() {
   document.querySelectorAll(".app").forEach(el => el.classList.add("hidden"));
   $("tvScreen").classList.remove("hidden");
   document.body.classList.add("tv");
   if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
-  resetTimer(90);
   initTvPeer();
   $("tvWaitingNote").classList.add("hidden");
+  $("tvTurnInfo").classList.toggle("hidden", !gameStarted);
   $("tvWait").classList.toggle("hidden", gameStarted);
   $("tvStageSingle").classList.toggle("hidden", !gameStarted);
 }
 function exitTv() {
   $("tvScreen").classList.add("hidden");
   document.body.classList.remove("tv");
-  clearInterval(timer.int);
   if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
   if (activeView === "party") {
     $("partyApp").classList.remove("hidden");
@@ -1243,12 +1202,16 @@ let phoneConn = null;
 function showTvCompare(originalUrl, playerUrl, score, name) {
   $("tvOriginalImg").src = originalUrl;
   $("tvPlayerImg").src = playerUrl;
-  $("tvCompareLabel").textContent = (name ? name + " · " : "") + (score != null ? score + "/100" : "");
+  $("tvCompareLabel").textContent = name ? name : "Версия игрока";
+  $("tvScore").textContent = "Похожесть: " + (score != null ? Math.round(score) : "?") + "/100";
+  $("tvScore").classList.remove("hidden");
+  $("tvTurnInfo").classList.add("hidden");
   $("tvCompare").classList.remove("hidden");
   $("tvStageSingle").classList.add("hidden");
 }
 function exitTvCompare() {
   $("tvCompare").classList.add("hidden");
+  $("tvScore").classList.add("hidden");
   $("tvStageSingle").classList.remove("hidden");
 }
 function handleTvData(d) {
@@ -1273,11 +1236,12 @@ function handleTvData(d) {
         renderRound();
       }
     }
-    resetTimer(90);
+  } else if (d.type === "turn") {
+    $("tvTurnName").textContent = d.name || "—";
+    $("tvTurnInfo").classList.remove("hidden");
+    exitTvCompare();
   } else if (d.type === "playerImage" && d.player) {
     showTvCompare(d.original, d.player, d.score, d.name);
-  } else if (d.type === "reveal") {
-    $("tvReveal").classList.toggle("hidden", !d.show);
   }
 }
 function initTvPeer() {
@@ -1358,7 +1322,6 @@ function sendTvRound() {
 
 $("judgeBtn").onclick = judgeGuess;
 $("tvBtn").onclick = enterTv;
-$("tvExitBtn").onclick = exitTv;
 $("partyBtn").onclick = () => showView("party");
 $("soloBackBtn").onclick = () => showView("menu");
 $("playBtn").onclick = () => showView("choose");
@@ -1413,16 +1376,6 @@ $("clearPartyBtn").onclick = () => {
     renderLeaderboard();
   }
 };
-$("tvStartBtn").onclick = startTimer;
-$("tvNextBtn").onclick = () => {
-  exitTvCompare();
-  const next = currentRound.bonus ? 0 : (currentRound.index + 1) % ROUND_COUNT;
-  setRound(next, false);
-  resetTimer(90);
-};
-$("tvRevealBtn").onclick = () => $("tvReveal").classList.toggle("hidden");
-$("tvTimer").onclick = () => resetTimer(90);
-$("tvTimer").oncontextmenu = e => { e.preventDefault(); resetTimer(120); };
 $("reloadImgBtn").onclick = () => renderRound();
 
 if (new URLSearchParams(location.search).get("tv") === "1") enterTv();
