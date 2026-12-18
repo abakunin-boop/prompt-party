@@ -40,6 +40,7 @@
   .tagline { font-size: 12px; color: var(--muted); margin-top: 1px; }
   .hero { width: 100%; border-radius: 16px; border: 1px solid #262b4d; display: block; margin-bottom: 14px; }
   .menu-btn { margin-bottom: 10px; padding: 16px; font-size: 19px; font-family: 'Lobster', cursive; font-weight: 400; letter-spacing: .3px; }
+  .menu-btn.tv { background: linear-gradient(135deg, #0ea5e9, #6366f1); }
   .menu-btn.party { background: linear-gradient(135deg, var(--accent), #d946ef); }
   .menu-btn.free { background: linear-gradient(135deg, #8b5cf6, #6366f1); }
   .menu-btn.help { background: linear-gradient(135deg, #0891b2, var(--accent2)); color: #04222c; }
@@ -145,6 +146,7 @@
   .lb-row b { font-size: 18px; color: var(--gold); }
 
   .player-img-wrap img { width: 100%; border-radius: 12px; margin-top: 12px; display: block; }
+  .turn-card .img-wrap { max-width: 420px; margin: 0 auto 12px; }
   .img-caption { font-size: 12px; color: var(--muted); margin-top: 4px; }
   .tv-forbidden { text-align: center; color: var(--bad); font-size: 3.4vmin; font-weight: 700; }
   .tv-wait { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vmin; font-family: 'Lobster', cursive; font-size: 7vmin; font-weight: 400; color: var(--good); text-align: center; }
@@ -193,10 +195,11 @@
 <body>
 
 <div class="app" id="menuApp">
-  <img class="hero" src="assets/hero.jpg" alt="Новый год в Колупаевке — медведи у ёлок">
-  <button class="btn big menu-btn party" id="playBtn">▶ Играть</button>
+  <button class="btn big menu-btn tv" id="tvMenuBtn">📺 Телевизор</button>
+  <button class="btn big menu-btn party" id="phoneMenuBtn">📱 Телефон</button>
   <button class="btn big menu-btn help" id="menuHelpBtn">❓ Как играть</button>
   <button class="btn ghost" id="menuSoloBtn" style="margin-top:8px;">🎮 Одиночная игра (для себя)</button>
+  <img class="hero" src="assets/hero.jpg" alt="Новый год в Колупаевке — медведи у ёлок" style="margin-top:14px;">
 </div>
 
 <div class="app hidden" id="pairApp">
@@ -210,7 +213,7 @@
 
   <div class="card">
     <div class="pair-code" id="pairCode">····</div>
-    <div class="note" id="pairCodeNote">Это код этой страницы. Откройте игру на телевизоре, нажмите «▶ Играть» — там появится такой же код. На телефоне введите его ниже.</div>
+    <div class="note" id="pairCodeNote">Это код этой страницы. Откройте игру на телевизоре, нажмите «📺 Телевизор» — там появится такой же код. На телефоне введите его ниже.</div>
   </div>
 
   <div class="card">
@@ -219,7 +222,7 @@
       <input id="tvCodeInput" placeholder="Код ТВ" inputmode="numeric" maxlength="4">
       <button class="btn" id="tvConnectBtn">🔗 Подключить</button>
     </div>
-    <div class="mic-hint" id="tvConnStatus" style="margin-top:6px;">После подключения откроется настройка партии</div>
+    <div class="mic-hint" id="tvConnStatus" style="margin-top:6px;">После подключения откроется окно ведущего</div>
   </div>
 </div>
 
@@ -231,7 +234,7 @@
     </div>
     <div class="header-btns">
       <button class="btn ghost" id="soloBackBtn" title="В главное меню">← Меню</button>
-      <button class="btn ghost" id="partyBtn" title="Режим компании: микрофон и счёт">🎉</button>
+      <button class="btn ghost" id="partyBtn" title="Режим для компании: микрофон и счёт">🎉</button>
       <button class="btn ghost" id="helpBtn" title="Как играть">❓</button>
       <button class="btn ghost" id="settingsBtn" title="API-ключ судьи">⚙️</button>
       <button class="btn ghost" id="tvBtn" title="Режим для телевизора">📺</button>
@@ -298,7 +301,7 @@
 <div class="app hidden" id="partyApp">
   <header class="app-header">
     <button class="btn ghost" id="partyBackBtn">← Меню</button>
-    <div class="logo">🎉 Компания</div>
+    <div class="logo">📱 Ведущий</div>
     <div class="header-btns">
       <button class="btn ghost" id="partyPairBtn" title="Синхронизация с ТВ">🔗</button>
       <button class="btn ghost" id="partyHelpBtn" title="Как играть">❓</button>
@@ -316,6 +319,20 @@
     <div class="players-row" id="playerList"></div>
   </div>
 
+  <div id="partySetup">
+    <div class="card">
+      <div class="round-title"><b>Игроки</b> — добавьте всех, кто играет</div>
+      <div style="display:flex; gap:8px; margin-bottom:10px;">
+        <input id="playerNameInput" placeholder="Имя игрока">
+        <button class="btn" id="addPlayerBtn">+ Добавить</button>
+      </div>
+      <div class="players-row" id="playerList"></div>
+    </div>
+
+    <button class="btn big menu-btn party" id="startGameBtn">▶ Играть</button>
+    <div class="note" id="setupNote" style="margin-bottom:14px;">После «Играть» картинка появится на телевизоре и здесь, на телефоне. Кнопка 🔗 в шапке — повторная синхронизация с ТВ.</div>
+  </div>
+
   <div class="round-nav">
     <button class="btn secondary" id="partyPrevBtn">←</button>
     <div class="rn-label" id="partyRoundLabel"></div>
@@ -325,45 +342,53 @@
     <button class="btn secondary" id="partyFreeBtn" title="Свободный раунд: свой секретный промпт">✏️</button>
   </div>
 
-  <button class="btn big menu-btn party" id="startGameBtn">▶ Начать игру</button>
-  <div class="note" id="setupNote" style="margin-bottom:14px;">Настройте игроков и раунд — картинка появится на телевизоре после «Начать игру». Кнопка 🔗 в шапке — повторная синхронизация с ТВ.</div>
+  <div class="hidden" id="partyTurnArea">
+    <div class="card turn-card">
+      <div class="img-wrap">
+        <div class="img-loading" id="partyTurnImgLoading">
+          <div class="spinner"></div>
+          <div>ИИ рисует картинку…</div>
+        </div>
+        <img id="partyTurnImg" alt="Картинка раунда" class="hidden">
+      </div>
+      <div class="mic-hint" id="partyForbidden" style="margin-bottom:6px;"></div>
+      <div class="turn-name">Отвечает: <span id="turnName">—</span></div>
+      <button class="mic-btn" id="micBtn">🎤</button>
+      <div class="mic-hint" id="micHint">Нажмите и говорите описание картинки — оно превратится в текст</div>
+      <textarea id="partyTranscript" placeholder="…или введите ответ текстом" style="margin-top:10px;"></textarea>
+      <button class="btn big" id="partyJudgeBtn" style="margin-top:10px;">Отправить</button>
+      <div class="judge-status hidden" id="partyStatus">
+        <div class="spinner"></div>
+        <div>Судья думает…</div>
+      </div>
+    </div>
+  </div>
 
-  <div class="hidden" id="gameArea">
-  <div class="card">
-    <div class="round-title">Картинка — на телевизоре. Телефон только слушает:</div>
-    <div class="mic-hint" id="partyForbidden" style="margin-bottom:4px;"></div>
-    <div class="turn-name">Отвечает: <span id="turnName">—</span></div>
-    <button class="mic-btn" id="micBtn">🎤</button>
-    <div class="mic-hint" id="micHint">Нажмите и говорите описание картинки — оно превратится в текст</div>
-    <textarea id="partyTranscript" placeholder="…или введите ответ текстом" style="margin-top:10px;"></textarea>
-    <button class="btn big" id="partyJudgeBtn" style="margin-top:10px;">Оценить ответ</button>
-    <div class="judge-status hidden" id="partyStatus">
-      <div class="spinner"></div>
-      <div>Судья думает…</div>
-    </div>
-    <div class="result hidden" id="partyResult">
-      <div class="score-row">
-        <div class="score-num" id="pScoreNum">0</div>
-        <div class="score-label" id="pAttemptInfo">из 100</div>
+  <div class="hidden" id="partyResultArea">
+    <div class="card">
+      <div class="result" id="partyResult">
+        <div class="score-row">
+          <div class="score-num" id="pScoreNum">0</div>
+          <div class="score-label" id="pAttemptInfo">из 100</div>
+        </div>
+        <div class="judge-comment" id="pJudgeComment"></div>
+        <div class="tag-label">✅ Угадано:</div>
+        <div class="tag-row" id="pMatchedRow"></div>
+        <div class="tag-label">❌ Упущено:</div>
+        <div class="tag-row" id="pMissedRow"></div>
+        <div class="player-img-wrap hidden" id="pPlayerImgWrap">
+          <img id="pPlayerImg" alt="Картинка по описанию игрока">
+          <div class="img-caption">🖼 Так ИИ нарисовал описание игрока — сравните с оригиналом на ТВ</div>
+        </div>
       </div>
-      <div class="judge-comment" id="pJudgeComment"></div>
-      <div class="tag-label">✅ Угадано:</div>
-      <div class="tag-row" id="pMatchedRow"></div>
-      <div class="tag-label">❌ Упущено:</div>
-      <div class="tag-row" id="pMissedRow"></div>
-      <div class="player-img-wrap hidden" id="pPlayerImgWrap">
-        <img id="pPlayerImg" alt="Картинка по описанию игрока">
-        <div class="img-caption">🖼 Так ИИ нарисовал описание игрока — сравните с оригиналом на ТВ</div>
-      </div>
+      <button class="btn big secondary" id="nextTurnBtn" style="margin-top:10px;">Следующий игрок →</button>
     </div>
-    <button class="btn big secondary hidden" id="nextTurnBtn" style="margin-top:10px;">Следующий игрок →</button>
   </div>
 
   <div class="card">
     <div class="round-title"><b>Таблица результатов</b></div>
     <div id="partyLeaderboard"></div>
     <button class="btn ghost" id="clearPartyBtn" style="margin-top:10px;">Сбросить результаты партии</button>
-  </div>
   </div>
 </div>
 
@@ -372,17 +397,17 @@
     <div class="modal-title">Как играть 🎄</div>
     <h4>Подготовка (3 шага)</h4>
     <ol>
-      <li><b>Телевизор:</b> откройте игру и нажмите <b>▶ Играть</b> — на экране появится <b>код</b> (4 цифры).</li>
-      <li><b>Телефон ведущего:</b> та же ссылка → <b>▶ Играть</b> → введите код с ТВ → 🔗 Подключить.</li>
-      <li>На телефоне: добавьте <b>имена игроков</b>, при желании выберите раунд (🎲 случайный, ✏️ свой промпт, 🔀 другая картинка) и нажмите <b>▶ Начать игру</b> — картинка появится на ТВ.</li>
+      <li><b>Телевизор:</b> откройте игру и нажмите <b>📺 Телевизор</b> — на экране появится <b>код</b> (4 цифры).</li>
+      <li><b>Телефон ведущего:</b> та же ссылка → <b>📱 Телефон</b> → введите код с ТВ → 🔗 Подключить.</li>
+      <li>На телефоне: добавьте <b>имена игроков</b>, при желании выберите раунд (🎲 случайный, ✏️ свой промпт, 🔀 другая картинка) и нажмите <b>▶ Играть</b> — картинка появится на ТВ и на телефоне ведущего.</li>
     </ol>
     <h4>Ход игры (по очереди)</h4>
     <ol>
       <li>На ТВ — картинка раунда и 🚫 <b>запрещённые слова</b> (самые очевидные).</li>
       <li>Ведущий жмёт 🎤, игрок <b>говорит описание</b> картинки — речь превращается в текст (Chrome), можно подправить руками.</li>
-      <li>«Оценить ответ»: если сказано запрещённое слово — ответ не принимается, переформулируйте.</li>
+      <li>«Отправить»: если сказано запрещённое слово — ответ не принимается, переформулируйте.</li>
       <li>ИИ <b>рисует картинку по описанию игрока</b>, судья сравнивает её с оригиналом и ставит 0–100.</li>
-      <li>На ТВ — две картинки рядом: оригинал и версия игрока. Все сравнивают и смеются, ход переходит дальше.</li>
+      <li>На ТВ — две картинки рядом: оригинал и версия игрока. На телефоне — кнопка «Следующий игрок →», а после последнего игрока — «Следующий раунд →».</li>
     </ol>
     <h4>Режимы раундов</h4>
     <ul>
@@ -412,7 +437,7 @@
     </div>
   </div>
   <div class="tv-stage hidden" id="tvWait">
-    <div class="tv-wait">✓ Синхронизировано!<span>Нажмите «▶ Начать игру» на телефоне ведущего</span></div>
+    <div class="tv-wait">✓ Синхронизировано!<span>На телефоне ведущего добавьте игроков и нажмите «▶ Играть»</span></div>
   </div>
   <div class="tv-stage" id="tvStageSingle">
     <div class="img-wrap">
@@ -431,7 +456,7 @@
   </div>
   <div class="tv-reveal hidden" id="tvReveal"><span class="rv-label">Эталонный промпт</span><span id="tvRevealText"></span></div>
   <div class="tv-forbidden" id="tvForbidden"></div>
-  <div class="tv-hint"><span id="tvPairCode"></span> · Игроки отвечают голосом в «режиме компании» на телефоне ведущего</div>
+  <div class="tv-hint"><span id="tvPairCode"></span> · Игроки отвечают голосом на телефоне ведущего (кнопка «📱 Телефон»)</div>
 </div>
 
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -944,13 +969,32 @@ function renderPlayers() {
   });
 }
 
+const MIC_HINT = "Нажмите и говорите описание картинки — оно превратится в текст";
 function renderTurn() {
   $("turnName").textContent = players.length ? players[turnIdx] : "—";
   $("partyTranscript").value = "";
   $("partyJudgeBtn").disabled = !players.length;
-  $("partyResult").classList.add("hidden");
-  $("nextTurnBtn").classList.add("hidden");
+  $("partyJudgeBtn").textContent = "Отправить";
   $("partyStatus").classList.add("hidden");
+  $("micHint").textContent = MIC_HINT;
+  loadPartyTurnArt();
+}
+
+function loadPartyTurnArt() {
+  if (!currentRound) return;
+  const img = $("partyTurnImg");
+  const loading = $("partyTurnImgLoading");
+  loading.classList.remove("hidden");
+  loading.innerHTML = '<div class="spinner"></div><div>ИИ рисует картинку…</div>';
+  img.classList.add("hidden");
+  queueImageLoad(img, currentRound.url).then(ok => {
+    if (ok) {
+      img.classList.remove("hidden");
+      loading.classList.add("hidden");
+    } else {
+      loading.innerHTML = '<div class="img-error">Генератор занят — подождите пару секунд и смените раунд туда-обратно</div>';
+    }
+  });
 }
 
 function addPlayer() {
@@ -964,14 +1008,21 @@ function addPlayer() {
   renderTurn();
 }
 
+function showPartyStep(step) {
+  $("partySetup").classList.toggle("hidden", step !== "setup");
+  $("partyTurnArea").classList.toggle("hidden", step !== "turn");
+  $("partyResultArea").classList.toggle("hidden", step !== "result");
+}
+
 function renderPartyRound() {
   const r = currentRound;
-  const forbidden = getForbidden(r);
-  $("partyRoundLabel").textContent = (r.free ? "🎨 " : (r.bonus ? "🎲 " : "Раунд " + (r.index + 1) + "/" + ROUND_COUNT + " · ")) + r.title;
-  $("partyForbidden").textContent = forbidden.length ? "🚫 Нельзя говорить: " + forbidden.join(", ") : "";
+  const label = (r.free ? "🎨 " : (r.bonus ? "🎲 " : "Раунд " + (r.index + 1) + "/" + ROUND_COUNT + " · ")) + r.title;
+  $("partyRoundLabel").textContent = label;
+  $("partyForbidden").textContent = getForbidden(r).length ? "🚫 Нельзя говорить: " + getForbidden(r).join(", ") : "";
   renderPlayers();
   renderTurn();
   renderLeaderboard();
+  showPartyStep(gameStarted ? "turn" : "setup");
 }
 
 function renderLeaderboard() {
@@ -1010,7 +1061,6 @@ async function partyJudge() {
   $("partyJudgeBtn").disabled = true;
   $("partyStatus").classList.remove("hidden");
   $("partyStatus").querySelector("div:last-child").textContent = "Игрок " + player + ", рисуем по описанию…";
-  $("partyResult").classList.add("hidden");
 
   const res = await judgeAttempt(currentRound, guess, $("partyStatus"));
   const data = res.data;
@@ -1025,7 +1075,7 @@ async function partyJudge() {
   partyScores[key][player] = prev == null ? score : Math.max(prev, score);
   saveJson(PARTY_KEY, partyScores);
 
-  $("partyResult").classList.remove("hidden");
+  showPartyStep("result");
   animateScore($("pScoreNum"), score);
   $("pAttemptInfo").innerHTML = (data.offline ? "офлайн-оценка · " : "") + "из 100 · " + escapeHtml(player) + (prev != null ? " · лучший: " + partyScores[key][player] : " · первая попытка");
   $("pJudgeComment").textContent = data.comment || "";
@@ -1039,14 +1089,26 @@ async function partyJudge() {
   }
   if (gameStarted) sendTv({ type: "playerImage", original: r.url, player: res.playerUrl, score: score, name: player });
   renderLeaderboard();
-  $("nextTurnBtn").classList.remove("hidden");
+  $("nextTurnBtn").textContent = turnIdx === players.length - 1 ? "Следующий раунд →" : "Следующий игрок →";
+}
+
+function changeRound(setter) {
+  setter();
+  renderPartyRound();
+  sendTvRound();
 }
 
 function nextTurn() {
   if (!players.length) return;
-  turnIdx = (turnIdx + 1) % players.length;
-  renderPlayers();
-  renderTurn();
+  if (turnIdx === players.length - 1) {
+    turnIdx = 0;
+    changeRound(() => setRound(currentRound.bonus || currentRound.free ? 0 : (currentRound.index + 1) % ROUND_COUNT, false));
+  } else {
+    turnIdx += 1;
+    renderPlayers();
+    showPartyStep("turn");
+    renderTurn();
+  }
 }
 
 let recognition = null;
@@ -1055,7 +1117,7 @@ function stopMic() {
   listening = false;
   $("micBtn").classList.remove("listening");
   $("micBtn").textContent = "🎤";
-  $("micHint").textContent = "Нажмите и говорите описание картинки — оно превратится в текст";
+  $("micHint").textContent = MIC_HINT;
 }
 function toggleMic() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1283,7 +1345,8 @@ $("tvBtn").onclick = enterTv;
 $("tvExitBtn").onclick = exitTv;
 $("partyBtn").onclick = () => showView("party");
 $("soloBackBtn").onclick = () => showView("menu");
-$("playBtn").onclick = () => showView("pair");
+$("tvMenuBtn").onclick = enterTv;
+$("phoneMenuBtn").onclick = () => showView("pair");
 $("pairBackBtn").onclick = () => showView("menu");
 $("pairHelpBtn").onclick = () => $("helpModal").classList.remove("hidden");
 $("partyPairBtn").onclick = () => showView("pair");
@@ -1292,7 +1355,6 @@ $("startGameBtn").onclick = () => {
   gameStarted = true;
   $("startGameBtn").classList.add("hidden");
   $("setupNote").classList.add("hidden");
-  $("gameArea").classList.remove("hidden");
   setRound(0, false);
   renderPartyRound();
   sendTvRound();
@@ -1309,9 +1371,9 @@ $("partyBackBtn").onclick = () => showView("menu");
 $("partyTvBtn").onclick = enterTv;
 $("addPlayerBtn").onclick = addPlayer;
 $("playerNameInput").addEventListener("keydown", e => { if (e.key === "Enter") addPlayer(); });
-$("partyPrevBtn").onclick = () => { setRound(currentRound.bonus ? ROUND_COUNT - 1 : (currentRound.index + ROUND_COUNT - 1) % ROUND_COUNT, false); renderPartyRound(); sendTvRound(); };
-$("partyNextBtn").onclick = () => { setRound(currentRound.bonus ? 0 : (currentRound.index + 1) % ROUND_COUNT, false); renderPartyRound(); sendTvRound(); };
-$("partyBonusBtn").onclick = () => { setRound(0, true); renderPartyRound(); sendTvRound(); };
+$("partyPrevBtn").onclick = () => changeRound(() => setRound(currentRound.bonus || currentRound.free ? ROUND_COUNT - 1 : (currentRound.index + ROUND_COUNT - 1) % ROUND_COUNT, false));
+$("partyNextBtn").onclick = () => changeRound(() => setRound(currentRound.bonus || currentRound.free ? 0 : (currentRound.index + 1) % ROUND_COUNT, false));
+$("partyBonusBtn").onclick = () => changeRound(() => setRound(0, true));
 $("partyVariantBtn").onclick = newVariant;
 $("variantBtn").onclick = newVariant;
 $("partyFreeBtn").onclick = () => {
