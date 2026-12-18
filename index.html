@@ -220,6 +220,7 @@
       <button class="btn" id="tvConnectBtn">🔗 Подключить</button>
     </div>
     <div class="mic-hint" id="tvConnStatus" style="margin-top:6px;">После подключения откроется настройка партии</div>
+    <button class="btn ghost" id="pairSkipBtn" style="margin-top:12px;">▶ Играть без телевизора</button>
   </div>
 </div>
 
@@ -434,7 +435,7 @@
   <div class="tv-hint"><span id="tvPairCode"></span> · Игроки отвечают голосом в «режиме компании» на телефоне ведущего</div>
 </div>
 
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="assets/peerjs.min.js"></script>
 <script>
 const MAIN_ROUNDS = [
   { title: "Космический путешественник", prompt: "a cat astronaut floating in outer space holding a balloon shaped like planet Earth, pixar style, cinematic lighting", ru: ["кот", "космонавт", "космос", "невесомость", "шарик", "земля", "планета", "мультфильм", "звёзды", "свет"] },
@@ -1205,29 +1206,48 @@ function handleTvData(d) {
     $("tvReveal").classList.toggle("hidden", !d.show);
   }
 }
-function initTvPeer() {
+function initTvPeer(attempt) {
+  attempt = attempt || 0;
   if (typeof Peer === "undefined") {
     $("tvPairCode").textContent = "Синхронизация с пультом недоступна";
     $("pairCode").textContent = "—";
-    $("pairCodeNote").textContent = "Библиотека синхронизации не загрузилась — проверьте интернет и обновите страницу.";
+    $("pairCodeNote").textContent = "Библиотека синхронизации не загрузилась — проверьте интернет и обновите страницу. Можно играть без ТВ — кнопка ниже.";
     return;
   }
   if (tvPeer) return;
   const id = "kolupaevka-tv-" + Math.floor(1000 + Math.random() * 9000);
   try {
     tvPeer = new Peer(id);
+    const opener = setTimeout(() => {
+      if (!tvPeer || !tvPeer.open) {
+        try { tvPeer.destroy(); } catch {}
+        tvPeer = null;
+        if (attempt < 1) {
+          initTvPeer(attempt + 1);
+        } else {
+          $("pairCode").textContent = "нет связи";
+          $("pairCodeNote").textContent = "Сервер синхронизации не отвечает. Обновите страницу и попробуйте ещё раз — или играйте без ТВ, кнопка ниже.";
+          $("tvPairCode").textContent = "Синхронизация недоступна";
+        }
+      }
+    }, 10000);
     tvPeer.on("open", () => {
+      clearTimeout(opener);
       const codeText = "Код ТВ: " + id.slice(-4);
       $("tvPairCode").textContent = codeText;
       $("pairCode").textContent = id.slice(-4);
+      $("pairCodeNote").textContent = "Введите этот код на телефоне ведущего — экран синхронизации там же, кнопка «▶ Играть».";
     });
     tvPeer.on("connection", conn => {
       conn.on("data", handleTvData);
       conn.on("close", () => { $("tvPairCode").textContent = "Пульт отключился · код ТВ: " + id.slice(-4); });
     });
-    tvPeer.on("error", () => {
-      $("tvPairCode").textContent = "Синхронизация с пультом недоступна";
-      $("pairCode").textContent = "—";
+    tvPeer.on("error", ev => {
+      if (ev && ev.type === "unavailable-id" && attempt < 2) {
+        try { tvPeer.destroy(); } catch {}
+        tvPeer = null;
+        initTvPeer(attempt + 1);
+      }
     });
   } catch {
     $("pairCode").textContent = "—";
@@ -1285,6 +1305,7 @@ $("partyBtn").onclick = () => showView("party");
 $("soloBackBtn").onclick = () => showView("menu");
 $("playBtn").onclick = () => showView("pair");
 $("pairBackBtn").onclick = () => showView("menu");
+$("pairSkipBtn").onclick = () => showView("party");
 $("pairHelpBtn").onclick = () => $("helpModal").classList.remove("hidden");
 $("partyPairBtn").onclick = () => showView("pair");
 $("startGameBtn").onclick = () => {
