@@ -566,7 +566,7 @@ function setRound(index, bonus) {
     currentRound = { index: index, bonus: true, poolIndex, seed: Math.floor(Math.random() * 99999),
       title: "Случайный раунд", prompt: BONUS_POOL[poolIndex].prompt, ru: BONUS_POOL[poolIndex].ru };
   } else {
-    currentRound = { index: index, bonus: false, title: MAIN_ROUNDS[index].title, prompt: MAIN_ROUNDS[index].prompt };
+    currentRound = { index: index, bonus: false, title: MAIN_ROUNDS[index].title, prompt: MAIN_ROUNDS[index].prompt, ru: MAIN_ROUNDS[index].ru };
   }
   applyRound(currentRound);
 }
