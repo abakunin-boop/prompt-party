@@ -806,24 +806,35 @@ const HORDE_MODEL = "AlbedoBase XL (SDXL)";
 const HORDE_AGENT = "PromptParty:1.0:web";
 const HORDE_TIMEOUT_MS = 150000;
 
-const CF_WORKER_STORAGE = "promptparty_cf_worker";
-function getWorkerUrl() { return (localStorage.getItem(CF_WORKER_STORAGE) || "").trim(); }
+const CF_WORKER_STORAGE = "promptparty_cf_workers";
+let cfWorkerIdx = 0;
+
+function getWorkerList() {
+  try { return (JSON.parse(localStorage.getItem(CF_WORKER_STORAGE)) || []).filter(u => typeof u === "string" && /^https:\/\//.test(u.trim())).map(u => u.trim()); }
+  catch { return []; }
+}
+
+function getWorkerUrl() {
+  const list = getWorkerList();
+  return list.length ? list[0] : "";
+}
 
 async function workerGenerate(prompt, seed) {
-  const url = getWorkerUrl();
-  if (!url) return null;
-  try {
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt: prompt, seed: seed, width: 512, height: 512 })
-    });
-    if (!res.ok) return null;
-    const j = await res.json();
-    return (j && j.image) ? "data:image/jpeg;base64," + j.image : null;
-  } catch {
-    return null;
+  const list = getWorkerList();
+  for (let i = 0; i < list.length; i++) {
+    const url = list[(cfWorkerIdx + i) % list.length];
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt: prompt, seed: seed, width: 512, height: 512 })
+      });
+      if (!res.ok) continue;
+      const j = await res.json();
+      if (j && j.image) { cfWorkerIdx = (cfWorkerIdx + i + 1) % Math.max(1, list.length); return "data:image/jpeg;base64," + j.image; }
+    } catch {}
   }
+  return null;
 }
 
 function hordeSubmit(prompt, seed) {
@@ -1019,8 +1030,19 @@ function editJudgeKey() {
   if (k === null) return;
   localStorage.setItem(JUDGE_KEY_STORAGE, k.trim());
   if (k.trim()) testJudgeKey();
-  const w = prompt("URL вашего Cloudflare Worker для картинок (инструкция: файл CF-WORKER.md в репозитории).\nЭто самый быстрый генератор: ~200 картинок в день бесплатно.\nОставьте пустым, чтобы играть через AI Horde + Pollinations:", getWorkerUrl());
-  if (w !== null) localStorage.setItem(CF_WORKER_STORAGE, w.trim());
+  const list = getWorkerList();
+  const w = prompt("Cloudflare Workers AI — самый быстрый генератор (~200 картинок/день на аккаунт).\nИнструкция: файл CF-WORKER.md в репозитории.\nСейчас подключено: " + list.length + " шт." + (list.length ? "\n" + list.map((u, i) => (i + 1) + ". " + u).join("\n") : "") + "\n\nВставьте ещё один URL воркера (другой аккаунт Cloudflare = ещё +200 картинок/день) — он добавится в список.\nВведите ПРОБЕЛ и ОК — очистить список.\nПусто + ОК — оставить как есть:", "");
+  if (w === null) return;
+  const wu = w.trim();
+  if (wu === "") { /* ничего не менять */ }
+  else if (wu === " ") localStorage.setItem(CF_WORKER_STORAGE, "[]");
+  else if (/^https:\/\//.test(wu)) {
+    const next = list.indexOf(wu) === -1 ? list.concat([wu]) : list;
+    localStorage.setItem(CF_WORKER_STORAGE, JSON.stringify(next));
+    alert("✅ Cloudflare Worker'ов подключено: " + next.length + " — игра переключается между ними автоматически, когда один упирается в дневной лимит.");
+  } else {
+    alert("❌ URL должен начинаться с https:// (например https://prompt-party-img.ваш-логин.workers.dev)");
+  }
 }
 
 async function testJudgeKey() {
@@ -1537,7 +1559,7 @@ function exitTvCompare() {
 function handleTvData(d) {
   if (!d || !d.type) return;
   if (d.type === "synced") {
-    if (d.cf && d.cf !== getWorkerUrl()) localStorage.setItem(CF_WORKER_STORAGE, d.cf);
+    if (Array.isArray(d.cf) && d.cf.length && JSON.stringify(d.cf) !== localStorage.getItem(CF_WORKER_STORAGE)) localStorage.setItem(CF_WORKER_STORAGE, JSON.stringify(d.cf));
     enterTv();
     $("tvWait").classList.add("hidden");
     $("tvHeroStage").classList.remove("hidden");
@@ -1684,7 +1706,7 @@ function connectTv() {
 function onPhoneConnected(via) {
   phoneVia = via;
   $("tvConnStatus").textContent = "🔗 ТВ подключён!";
-  sendTv({ type: "synced", cf: getWorkerUrl() || null });
+  sendTv({ type: "synced", cf: getWorkerList() });
   setTimeout(() => { showView("party"); }, 900);
 }
 function sendTv(msg) {
@@ -1723,7 +1745,7 @@ function newVariant() {
 function sendTvRound() {
   if (!gameStarted) return;
   const r = currentRound;
-  sendTv({ type: "round", index: r.index, bonus: r.bonus, free: r.free, seed: r.seed, title: r.title, prompt: r.prompt, ru: r.ru, cf: getWorkerUrl() || null });
+  sendTv({ type: "round", index: r.index, bonus: r.bonus, free: r.free, seed: r.seed, title: r.title, prompt: r.prompt, ru: r.ru, cf: getWorkerList() });
 }
 
 $("judgeBtn").onclick = judgeGuess;
