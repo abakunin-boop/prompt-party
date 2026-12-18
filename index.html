@@ -330,8 +330,8 @@
     <div class="card">
       <div class="round-title"><b>Игроки</b> — добавьте всех, кто играет</div>
       <div style="display:flex; gap:8px; margin-bottom:10px;">
-        <input id="playerNameInput" placeholder="Имя игрока">
-        <button class="btn" id="addPlayerBtn">+ Добавить</button>
+        <input id="playerNameInput" placeholder="Имя игрока" style="flex:1; min-width:0;" autocomplete="off">
+        <button class="btn" id="addPlayerBtn" style="flex:0 0 auto;">+ Добавить</button>
       </div>
       <div class="players-row" id="playerList"></div>
     </div>
@@ -1002,6 +1002,7 @@ function addPlayer() {
   if (!name) return;
   players.push(name.slice(0, 20));
   input.value = "";
+  input.focus();
   saveJson(PLAYERS_KEY, players);
   renderPlayers();
   renderTurn();
